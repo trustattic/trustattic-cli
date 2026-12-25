@@ -101,10 +101,21 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/AccountInput'
+        BackupCopyRequest:
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/BackupCopyInput'
+            required: true
         BackupRestoreRequest:
             content:
                 application/json:
-                    schema: {}
+                    schema:
+                        properties:
+                            database:
+                                $ref: '#/components/schemas/BackupDatabaseRestoreRequest'
+                            disk:
+                                $ref: '#/components/schemas/BackupDiskRestoreRequest'
         ConnectionCreateRequest:
             content:
                 application/json:
@@ -177,13 +188,25 @@ components:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/Error'
-            description: The user already exists
+            description: Conflict with current state, including last_project_manager for permission assignments.
         500InternalServerError:
             content:
                 application/json:
                     schema:
                         $ref: '#/components/schemas/Error'
             description: Internal error
+        503ServiceUnavailable:
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/Error'
+            description: A service the request depends on is unavailable; retry later
+        AccountPermissionResponse:
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/AccountPermission'
+            description: Account and its permissions
         AccountPermissionsResponse:
             content:
                 application/json:
@@ -204,6 +227,44 @@ components:
                     schema:
                         $ref: '#/components/schemas/Account'
             description: User created successfully
+        ActivityLogsResponse:
+            content:
+                application/json:
+                    schema:
+                        properties:
+                            data:
+                                items:
+                                    $ref: '#/components/schemas/ActivityLogEntry'
+                                type: array
+                            meta:
+                                $ref: '#/components/schemas/Meta'
+                        required:
+                            - data
+                            - meta
+                        type: object
+            description: Matching activity entries and the total before pagination
+        BackupCopyListResponse:
+            content:
+                application/json:
+                    schema:
+                        properties:
+                            data:
+                                items:
+                                    $ref: '#/components/schemas/BackupCopy'
+                                type: array
+                            meta:
+                                $ref: '#/components/schemas/Meta'
+                        required:
+                            - meta
+                            - data
+                        type: object
+            description: Copies of a backup, newest first
+        BackupCopyResponse:
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/BackupCopy'
+            description: Copy of a backup
         BackupResponse:
             content:
                 application/json:
@@ -220,6 +281,22 @@ components:
                             - data
                         type: object
             description: List of backups
+        BackupRestoreListResponse:
+            content:
+                application/json:
+                    schema:
+                        properties:
+                            data:
+                                items:
+                                    $ref: '#/components/schemas/BackupRestore'
+                                type: array
+                            meta:
+                                $ref: '#/components/schemas/Meta'
+                        required:
+                            - meta
+                            - data
+                        type: object
+            description: List of restores
         BackupRestoreResponse:
             content:
                 application/json:
@@ -243,6 +320,18 @@ components:
                             - data
                         type: object
             description: Permissions' details
+        ConnectionCheckReportResponse:
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ConnectionCheckReport'
+            description: Permission report of the check
+        ConnectionKeylessSetupResponse:
+            content:
+                application/json:
+                    schema:
+                        $ref: '#/components/schemas/ConnectionKeylessSetup'
+            description: Setup values for a federated (keyless) connection
         ConnectionResourcesResponse:
             content:
                 application/json:
@@ -281,6 +370,22 @@ components:
                             - data
                         type: object
             description: List of connections
+        NotificationResponse:
+            content:
+                application/json:
+                    schema:
+                        properties:
+                            data:
+                                items:
+                                    $ref: '#/components/schemas/Notification'
+                                type: array
+                            meta:
+                                $ref: '#/components/schemas/Meta'
+                        required:
+                            - meta
+                            - data
+                        type: object
+            description: List of project notifications
         ProjectResponse:
             content:
                 application/json:
@@ -366,17 +471,23 @@ components:
     schemas:
         AccessData:
             oneOf:
-                - description: AWS provider
+                - description: AWS provider. Static (default) needs access_key_id and secret_access_key; federated needs only role_arn; the platform adds the External ID.
                   properties:
                     access_key_id:
-                        description: AWS access key
+                        description: AWS access key (static)
+                        type: string
+                    auth_method:
+                        description: Credential type; absent means static
+                        enum:
+                            - static
+                            - federated
+                        type: string
+                    role_arn:
+                        description: Customer role to assume (federated)
                         type: string
                     secret_access_key:
-                        description: AWS secret key
+                        description: AWS secret key (static)
                         type: string
-                  required:
-                    - access_key_id
-                    - secret_access_key
                   type: object
                 - description: Google Cloud provider JSON API Key
                   properties:
@@ -385,6 +496,26 @@ components:
                         type: string
                   required:
                     - json_key
+                  type: object
+                - description: Azure provider service-principal credentials
+                  properties:
+                    client_id:
+                        description: Application (client) ID of the service principal
+                        type: string
+                    client_secret:
+                        description: Client secret of the service principal
+                        type: string
+                    subscription_id:
+                        description: Subscription the provider operates in
+                        type: string
+                    tenant_id:
+                        description: Microsoft Entra tenant the service principal belongs to
+                        type: string
+                  required:
+                    - tenant_id
+                    - client_id
+                    - client_secret
+                    - subscription_id
                   type: object
             type: object
         Account:
@@ -466,6 +597,50 @@ components:
                 - USER
                 - SERVICE_ACCOUNT
             type: string
+        ActivityLogEntry:
+            properties:
+                account_id:
+                    format: uuid
+                    type: string
+                action:
+                    type: string
+                error:
+                    description: Sanitized error code recorded for an unsuccessful action.
+                    type: string
+                id:
+                    format: uuid
+                    type: string
+                kind:
+                    enum:
+                        - read
+                        - write
+                    type: string
+                occurred_at:
+                    format: date-time
+                    type: string
+                payload:
+                    additionalProperties: true
+                    description: Allowlisted details specific to the action.
+                    type: object
+                project_id:
+                    format: uuid
+                    type: string
+                subject:
+                    type: string
+                subject_id:
+                    type: string
+                token_id:
+                    format: uuid
+                    type: string
+            required:
+                - id
+                - occurred_at
+                - project_id
+                - action
+                - kind
+                - subject
+                - payload
+            type: object
         Backup:
             properties:
                 backup_type:
@@ -473,40 +648,160 @@ components:
                 connection_id:
                     format: uuid
                     type: string
+                copies:
+                    description: The copies made of this backup to other regions. Absent when none was started.
+                    items:
+                        $ref: '#/components/schemas/BackupRegionCopy'
+                    type: array
                 created_at:
                     format: date-time
                     type: string
+                created_internally:
+                    description: True for a backup Platform created, false for one found in the cloud
+                    type: boolean
                 id:
                     format: uuid
                     type: string
+                last_seen_at:
+                    description: When a scan of the connection last listed the backup. Absent until a scan has listed it.
+                    format: date-time
+                    type: string
+                provider_backup_id:
+                    description: Cloud-side ID of the backup image or snapshot. Absent until the provider has created it.
+                    type: string
+                provider_kind:
+                    type: string
+                provider_region:
+                    description: Cloud-side region the backup lives in, used for restore
+                    type: string
+                provider_resource_id:
+                    description: Cloud-side ID of the source resource
+                    type: string
                 resource_id:
+                    description: Absent when the backup matches no known resource
                     format: uuid
                     type: string
+                restorable:
+                    description: False when the connection is down, the backup type cannot be restored, or the connection is not allowed to restore it. Restoring a backup that is not restorable is refused with 400.
+                    type: boolean
                 run_id:
+                    description: Absent for a backup no schedule run created
                     format: uuid
                     type: string
                 schedule_id:
                     format: uuid
                     type: string
+                source_backup_id:
+                    description: Set on a copy of a backup made by a schedule with `settings.transfer.region`; the backup it was copied from. Absent otherwise.
+                    format: uuid
+                    type: string
                 status:
                     $ref: '#/components/schemas/BackupStatus'
+                status_details:
+                    $ref: '#/components/schemas/BackupStatusDetails'
                 updated_at:
                     format: date-time
                     type: string
             required:
                 - id
-                - run_id
-                - resource_id
                 - connection_id
                 - backup_type
                 - created_at
                 - updated_at
+                - status
+                - provider_kind
+                - provider_resource_id
+                - provider_region
+                - created_internally
+                - restorable
+            type: object
+        BackupCopy:
+            description: One copy of a backup. A copy in a bucket is exported files, not a backup, and cannot be restored.
+            properties:
+                backup_id:
+                    format: uuid
+                    type: string
+                bucket:
+                    type: string
+                id:
+                    format: uuid
+                    type: string
+                location:
+                    description: Where the exported files are; omitted until the provider reports it
+                    type: string
+                restorable:
+                    description: Whether the copy can be restored
+                    type: boolean
+                status:
+                    $ref: '#/components/schemas/BackupStatus'
+                status_details:
+                    $ref: '#/components/schemas/BackupStatusDetails'
+            required:
+                - id
+                - backup_id
+                - status
+                - restorable
+            type: object
+        BackupCopyInput:
+            description: Where to copy a backup; bucket is required
+            properties:
+                bucket:
+                    minLength: 1
+                    type: string
+            type: object
+        BackupDatabaseRestoreRequest:
+            properties:
+                network_ref:
+                    description: 'Network of the restored database, provider-interpreted: a GCP VPC network `projects/<p>/global/networks/<network>`, an AWS DB subnet group name. Empty uses the provider''s default (AlloyDB: the source cluster''s network; AWS: the AWS default subnet group).'
+                    type: string
+            type: object
+        BackupDiskRestoreRequest:
+            properties:
+                iops:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                kms_key_id:
+                    type: string
+                name:
+                    type: string
+                size_gb:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                throughput_mibps:
+                    format: int64
+                    minimum: 0
+                    type: integer
+                volume_type:
+                    type: string
+                zone:
+                    type: string
+            type: object
+        BackupRegionCopy:
+            description: One copy of a backup to another region of the same account. A finished copy is also a backup of its own, linked to its source with `source_backup_id`.
+            properties:
+                destination_region:
+                    description: Provider region the copy is made in, such as `eu-central-1`.
+                    type: string
+                reason:
+                    description: Why the copy FAILED or was SKIPPED. Absent otherwise.
+                    type: string
+                status:
+                    description: One of PENDING (planned, or the call is not answered yet), RUNNING, AVAILABLE, FAILED or SKIPPED. A FAILED copy is retried once at the next run of the schedule.
+                    type: string
+            required:
+                - destination_region
                 - status
             type: object
         BackupRestore:
             properties:
                 backup_id:
                     format: uuid
+                    type: string
+                completed_at:
+                    description: When the restore reached AVAILABLE or FAILED; omitted while it is QUEUED or IN_PROGRESS
+                    format: date-time
                     type: string
                 created_at:
                     format: date-time
@@ -515,21 +810,49 @@ components:
                     description: Id of restore
                     format: uuid
                     type: string
+                original_resource_id:
+                    description: Resource the restored backup was taken from; absent when the backup matches no known resource
+                    format: uuid
+                    type: string
+                provider_backup_id:
+                    description: Cloud-side ID of the backup image or snapshot used for the restore
+                    type: string
+                provider_kind:
+                    type: string
+                provider_region:
+                    description: Cloud-side region the restored backup lives in
+                    type: string
+                provider_resource_id:
+                    description: Cloud-side ID of the source resource that was backed up
+                    type: string
                 restored_resource_id:
+                    description: The resource created by the restore; set once the provider accepted it, so from IN_PROGRESS on
                     format: uuid
                     type: string
                 status:
                     $ref: '#/components/schemas/BackupRestoreStatus'
+                status_details:
+                    $ref: '#/components/schemas/BackupStatusDetails'
                 updated_at:
                     format: date-time
                     type: string
             required:
                 - id
                 - status
+                - provider_kind
+                - provider_resource_id
+                - provider_region
             type: object
         BackupRestoreStatus:
+            description: QUEUED until the provider is asked to restore, IN_PROGRESS once it accepted the request and the resource is not up yet, then AVAILABLE or FAILED.
+            enum:
+                - QUEUED
+                - IN_PROGRESS
+                - AVAILABLE
+                - FAILED
             type: string
         BackupSettings:
+            description: '`retention` is optional. When omitted, backups created by this schedule are never deleted automatically and no retention job runs. When set, `days` is required and `amount` additionally caps the number of backups kept; `amount` without `days` is rejected.'
             properties:
                 backup_type:
                     $ref: '#/components/schemas/BackupTypeSettings'
@@ -537,10 +860,39 @@ components:
                     $ref: '#/components/schemas/ScheduleRetentionSettings'
             required:
                 - backup_type
-                - retention
             type: object
         BackupStatus:
+            description: One of QUEUED, PENDING, AVAILABLE, FAILED, DELETED or MISSING. MISSING means the cloud no longer reports the backup; it returns to its cloud status if a later scan lists it again.
             type: string
+        BackupStatusDetails:
+            description: |
+                Why a backup or restore failed. Set when the platform recorded a reason, absent otherwise.
+                A row recorded before codes existed has code UNKNOWN and its old text as message.
+            properties:
+                code:
+                    description: |
+                        INVALID_REGION: the stored provider region is empty or is a normalized region name, not one the provider accepts.
+                        PROVIDER_UNAVAILABLE: the platform could not get a provider client for the connection.
+                        PROVIDER_ERROR: the provider rejected or failed the backup or restore call.
+                        RESTORE_TIMEOUT: the restored resource did not become available in time. Restores only.
+                        INTERNAL: any other platform-side failure.
+                        UNKNOWN: recorded before codes existed; only message is meaningful.
+                        New codes may be added; show an unknown code as it is.
+                    enum:
+                        - INVALID_REGION
+                        - PROVIDER_UNAVAILABLE
+                        - PROVIDER_ERROR
+                        - RESTORE_TIMEOUT
+                        - INTERNAL
+                        - UNKNOWN
+                    type: string
+                message:
+                    description: Provider or platform error text, unchanged.
+                    type: string
+            required:
+                - code
+                - message
+            type: object
         BackupType:
             type: string
         BackupTypeItem:
@@ -569,6 +921,25 @@ components:
             items:
                 $ref: '#/components/schemas/BackupTypeItem'
             type: array
+        CheckResult:
+            description: Outcome of one probed capability.
+            properties:
+                message:
+                    description: Free text from the provider.
+                    type: string
+                missing:
+                    description: Permissions the credentials lack, in the provider's own vocabulary (IAM action, GCP permission, Azure action).
+                    items:
+                        type: string
+                    type: array
+                status:
+                    enum:
+                        - OK
+                        - NOK
+                    type: string
+            required:
+                - status
+            type: object
         Connection:
             properties:
                 id:
@@ -580,11 +951,29 @@ components:
                     type: string
                 status:
                     $ref: '#/components/schemas/ConnectionStatus'
+                status_details:
+                    $ref: '#/components/schemas/ConnectionCheckReport'
             required:
                 - id
                 - name
                 - provider_kind
                 - status
+            type: object
+        ConnectionCheckReport:
+            description: Per-capability permission report of a connection.
+            properties:
+                error:
+                    description: Present only when the check could not fully run, e.g. the provider rejected the credentials.
+                    type: string
+                regions:
+                    $ref: '#/components/schemas/CheckResult'
+                resource_types:
+                    additionalProperties:
+                        $ref: '#/components/schemas/ResourceTypeCheckReport'
+                    description: Keyed by resource type. Absent when the provider reports regions only.
+                    type: object
+            required:
+                - regions
             type: object
         ConnectionCreateInput:
             properties:
@@ -595,11 +984,36 @@ components:
                 provider_kind:
                     type: string
             type: object
+        ConnectionKeylessSetup:
+            properties:
+                broker_role_arn:
+                    description: The platform role the customer's role must trust.
+                    type: string
+                external_id:
+                    description: The External ID the role's trust policy must require; the platform sets it on every federated connection.
+                    type: string
+                launch_url:
+                    description: AWS console link that opens the template with the parameters filled in.
+                    type: string
+                template_url:
+                    description: The CloudFormation template that creates the role.
+                    type: string
+            required:
+                - external_id
+                - broker_role_arn
+                - template_url
+                - launch_url
+            type: object
         ConnectionStatus:
+            description: |
+                STATUS_OK: every probed capability is granted.
+                STATUS_DEGRADED: the connection works, but a capability is denied or the permission check could not run; see status_details.
+                STATUS_FAILED: the provider rejects the connection or its regions are denied.
             enum:
+                - STATUS_PENDING
                 - STATUS_OK
+                - STATUS_DEGRADED
                 - STATUS_FAILED
-                - STATUS_DELETED
             type: string
         ConnectionUpdateInput:
             properties:
@@ -607,6 +1021,35 @@ components:
                     $ref: '#/components/schemas/AccessData'
                 name:
                     type: string
+            type: object
+        DatabaseCapacity:
+            properties:
+                class:
+                    description: Instance class, for example db.r6g.large. Empty if serverless.
+                    type: string
+                mode:
+                    description: PROVISIONED or SERVERLESS.
+                    type: string
+                node_count:
+                    description: Number of nodes or shards. 0 if not applicable.
+                    format: int32
+                    type: integer
+                storage_gb:
+                    description: Allocated storage in GB. 0 if serverless or unmetered.
+                    format: int32
+                    type: integer
+            required:
+                - mode
+                - class
+                - node_count
+                - storage_gb
+            type: object
+        DatabaseDumpTransferSettings:
+            properties:
+                object_storage:
+                    $ref: '#/components/schemas/ObjectStorageSettings'
+            required:
+                - object_storage
             type: object
         Error:
             properties:
@@ -630,6 +1073,13 @@ components:
                     items:
                         $ref: '#/components/schemas/BackupTypeMap'
                     type: array
+                copyable_backup_type:
+                    description: |
+                        Backup types a provider kind can copy to another region, per resource type, in the same row shape as restorable_backup_type.
+                        Absent when the backend publishes none. Offer a copy region in a schedule only for types listed here.
+                    items:
+                        $ref: '#/components/schemas/RestorableBackupTypeMap'
+                    type: array
                 providers:
                     description: Provider's kind is the type of provider, like 'aws' or 'gcp'
                     items:
@@ -650,12 +1100,20 @@ components:
                     items:
                         type: string
                     type: array
+                restorable_backup_type:
+                    description: |
+                        Backup types a provider kind can restore, per resource type. A subset of backup_type.
+                        Offer Restore only for AVAILABLE backups whose type is listed for their provider kind and resource type.
+                    items:
+                        $ref: '#/components/schemas/RestorableBackupTypeMap'
+                    type: array
             required:
                 - providers
                 - regions
                 - resource_type
                 - resource_state
                 - backup_type
+                - restorable_backup_type
                 - backup_status
             type: object
         Meta:
@@ -665,6 +1123,72 @@ components:
                     type: integer
             required:
                 - total
+            type: object
+        Notification:
+            properties:
+                attributes:
+                    additionalProperties:
+                        type: string
+                    description: Extra facts about the problem as string pairs, such as backup_id, run_id or error; absent when none
+                    type: object
+                created_at:
+                    format: date-time
+                    type: string
+                details:
+                    additionalProperties: true
+                    description: Raw JSON of the problem as the process that raised it stored it; absent when none
+                    type: object
+                id:
+                    format: uuid
+                    type: string
+                kind:
+                    description: backup_failed, connection_unhealthy, run_skipped or recovered; new kinds may be added
+                    type: string
+                message:
+                    type: string
+                project_id:
+                    format: uuid
+                    type: string
+                resolved_at:
+                    format: date-time
+                    type: string
+                resolves_id:
+                    description: On a recovered notification, the id of the failure it resolves
+                    format: uuid
+                    type: string
+                severity:
+                    description: error or notify
+                    type: string
+                status:
+                    description: open or resolved on a failure; absent on a recovered notification
+                    type: string
+                subject_id:
+                    format: uuid
+                    type: string
+                subject_type:
+                    type: string
+                updated_at:
+                    description: moves when an open failure is raised again
+                    format: date-time
+                    type: string
+            required:
+                - id
+                - project_id
+                - kind
+                - severity
+                - subject_type
+                - subject_id
+                - message
+                - created_at
+                - updated_at
+            type: object
+        ObjectStorageSettings:
+            properties:
+                bucket:
+                    minLength: 1
+                    type: string
+            required:
+                - bucket
             type: object
         Permission:
             type: string
@@ -708,6 +1232,13 @@ components:
                 - name
                 - active
                 - logo_url
+            type: object
+        ProjectAccountPermissionsInput:
+            properties:
+                permissions:
+                    $ref: '#/components/schemas/Permissions'
+            required:
+                - permissions
             type: object
         ProjectInput:
             properties:
@@ -779,19 +1310,45 @@ components:
                     description: Resource ID in the BKP system
                     format: uuid
                     type: string
-                last_updated_at:
+                last_seen_at:
+                    description: When a scan of the connection last returned the resource.
                     format: date-time
+                    type: string
+                missing_since:
+                    description: When a scan first did not return the resource; set only while status is MISSING.
+                    format: date-time
+                    type: string
+                name:
+                    description: Cloud console name of the resource, or the provider resource ID when the cloud reports no name. Never empty.
                     type: string
                 provider_kind:
                     type: string
+                provider_region:
+                    description: Stored provider-native region (for example eu-west-1 or europe-west1), preserved without catalog translation. Rows scanned before a provider reported zones separately may still hold a zone. May be empty for legacy data.
+                    type: string
                 provider_resource_id:
                     type: string
+                provider_zones:
+                    description: Zones the resource runs in, as the provider names them (for example europe-west1-b or eu-west-1a), primary first. Empty when the provider reports no zone, and until the resource is scanned again.
+                    items:
+                        type: string
+                    type: array
                 region:
+                    description: Normalized catalog region name (for example europe-west).
                     type: string
+                resource_details:
+                    description: 'Details the provider reports for resources of a specific type: a compute instance, a database, a disk or an object storage bucket. Absent for other resource types, and until the connection has been scanned again after the details were first kept.'
+                    oneOf:
+                        - $ref: '#/components/schemas/ResourceDetailsComputeInstance'
+                        - $ref: '#/components/schemas/ResourceDetailsDatabase'
+                        - $ref: '#/components/schemas/ResourceDetailsDisk'
+                        - $ref: '#/components/schemas/ResourceDetailsBucket'
                 resource_state:
                     $ref: '#/components/schemas/ResourceState'
                 resource_type:
                     $ref: '#/components/schemas/ResourceType'
+                status:
+                    $ref: '#/components/schemas/ResourceStatus'
                 tags:
                     description: List of tags for the resource
                     items:
@@ -801,18 +1358,169 @@ components:
                 - id
                 - resource_type
                 - provider_resource_id
+                - name
                 - provider_kind
                 - connection_id
                 - region
+                - provider_region
+                - provider_zones
                 - tags
                 - resource_state
                 - created_at
-                - last_updated_at
+                - last_seen_at
+                - status
+            type: object
+        ResourceDetailsBucket:
+            properties:
+                public_access:
+                    description: True when the bucket is publicly accessible, that is, the provider's setting does not block public access; a missing public-access block is true. False when the setting blocks public access, and also when it could not be read.
+                    type: boolean
+                versioning:
+                    description: True only when object versioning is on; suspended or never enabled is false.
+                    type: boolean
+            required:
+                - versioning
+                - public_access
+            type: object
+        ResourceDetailsComputeInstance:
+            properties:
+                architecture:
+                    description: CPU architecture, for example arm64 or x86_64.
+                    type: string
+                instance_state:
+                    description: Provider-reported state of the instance, for example running.
+                    type: string
+                instance_type:
+                    description: Provider instance type, for example t4g.small.
+                    type: string
+            required:
+                - architecture
+                - instance_type
+                - instance_state
+            type: object
+        ResourceDetailsDatabase:
+            properties:
+                capacity:
+                    $ref: '#/components/schemas/DatabaseCapacity'
+                endpoint:
+                    description: Host name clients connect to. Empty for regional-endpoint services.
+                    type: string
+                engine:
+                    description: Database engine, for example postgres or mysql.
+                    type: string
+                engine_version:
+                    type: string
+                port:
+                    description: 0 when not applicable.
+                    format: int32
+                    type: integer
+                relational:
+                    $ref: '#/components/schemas/ResourceDetailsRelationalDatabase'
+            required:
+                - engine
+                - engine_version
+                - endpoint
+                - port
+                - capacity
+            type: object
+        ResourceDetailsDisk:
+            properties:
+                attached_to:
+                    description: Provider ids of the instances the disk is attached to; empty when unattached.
+                    items:
+                        type: string
+                    type: array
+                encrypted:
+                    type: boolean
+                iops:
+                    description: 0 when not applicable.
+                    format: int64
+                    type: integer
+                kms_key_id:
+                    description: Empty when the disk is not encrypted with a customer-managed key.
+                    type: string
+                size_gb:
+                    format: int64
+                    type: integer
+                throughput_mibps:
+                    description: 0 when not applicable.
+                    format: int64
+                    type: integer
+                volume_type:
+                    description: Provider volume type, for example gp3.
+                    type: string
+            required:
+                - size_gb
+                - volume_type
+                - iops
+                - throughput_mibps
+                - encrypted
+                - kms_key_id
+                - attached_to
+            type: object
+        ResourceDetailsRelationalDatabase:
+            description: Set only for relational databases.
+            properties:
+                cluster_role:
+                    description: One of STANDALONE, CLUSTER or CLUSTER_MEMBER.
+                    type: string
+                high_availability:
+                    type: boolean
+            required:
+                - high_availability
+                - cluster_role
             type: object
         ResourceState:
             type: string
+        ResourceStatus:
+            description: ACTIVE while the cloud reports the resource. MISSING once a complete scan of the connection did not return it; schedules skip it, and it returns to ACTIVE when a scan returns it again.
+            enum:
+                - ACTIVE
+                - MISSING
+            type: string
+            x-enum-varnames:
+                - ResourceStatusACTIVE
+                - ResourceStatusMISSING
         ResourceType:
             type: string
+        ResourceTypeCheckReport:
+            description: Capabilities of one resource type. A leaf the check did not report is absent.
+            properties:
+                backup:
+                    additionalProperties:
+                        $ref: '#/components/schemas/CheckResult'
+                    description: Keyed by backup type. Lists only the types the provider offers for this resource type.
+                    type: object
+                delete:
+                    additionalProperties:
+                        $ref: '#/components/schemas/CheckResult'
+                    description: Keyed by backup type. Can Trustattic delete backups of this type that it created; informational, a denied delete does not make the connection DEGRADED.
+                    type: object
+                read:
+                    $ref: '#/components/schemas/CheckResult'
+                restore:
+                    additionalProperties:
+                        $ref: '#/components/schemas/CheckResult'
+                    description: Keyed by backup type. Lists only the types the provider can restore for this resource type.
+                    type: object
+                scan_backups:
+                    $ref: '#/components/schemas/CheckResult'
+            type: object
+        RestorableBackupTypeMap:
+            properties:
+                backup_type:
+                    items:
+                        $ref: '#/components/schemas/BackupType'
+                    type: array
+                provider_kind:
+                    type: string
+                resource_type:
+                    $ref: '#/components/schemas/ResourceType'
+            required:
+                - provider_kind
+                - resource_type
+                - backup_type
+            type: object
         Schedule:
             properties:
                 cron_expression:
@@ -853,19 +1561,35 @@ components:
                     format: date-time
                     type: string
                 run_id:
-                    format: uuid
+                    description: Run ID with leading and trailing 0 and - trimmed.
                     type: string
                 schedule_id:
                     format: uuid
                     type: string
                 status:
                     type: string
+                status_details:
+                    $ref: '#/components/schemas/ScheduleHistoryStatusDetails'
             required:
                 - id
                 - schedule_id
                 - run_id
                 - run_at
                 - status
+            type: object
+        ScheduleHistoryStatusDetails:
+            description: |
+                Resources a schedule run skipped because they are missing from the cloud, or their connection is unhealthy or lacks a permission. Absent when there were none.
+                A run recorded before this object existed has only message.
+            properties:
+                message:
+                    description: Free text of a run recorded before this object existed. Never set on newer runs.
+                    type: string
+                skipped:
+                    description: One entry per skipped resource.
+                    items:
+                        $ref: '#/components/schemas/SkippedResource'
+                    type: array
             type: object
         ScheduleInput:
             properties:
@@ -879,6 +1603,10 @@ components:
                     $ref: '#/components/schemas/ScheduleSelector'
                 settings:
                     $ref: '#/components/schemas/ScheduleSettings'
+                status:
+                    allOf:
+                        - $ref: '#/components/schemas/ScheduleStatus'
+                    description: 'Optional; absent leaves the status unchanged. Only PUT accepts DISABLED: it cancels the schedule''s run and retention jobs. A PUT with ENABLED on a disabled schedule applies the submitted definition and plans the jobs again; any other PUT of a disabled schedule answers 409. A schedule cannot be created DISABLED.'
             required:
                 - cron_expression
                 - selector
@@ -887,39 +1615,52 @@ components:
         ScheduleRetentionSettings:
             properties:
                 amount:
+                    description: Keep at most this many of the newest backups.
                     minimum: 1
                     type: integer
                 days:
+                    description: Delete backups older than this many days.
                     minimum: 1
                     type: integer
             required:
                 - days
             type: object
         ScheduleSelector:
-            oneOf:
-                - $ref: '#/components/schemas/ScheduleSelectorTag'
-                - $ref: '#/components/schemas/ScheduleSelectorResourceId'
-        ScheduleSelectorResourceId:
+            additionalProperties: false
+            description: Combine any criteria to select resources. Different fields must all match (AND); values within each list are alternatives (OR), except tags, whose entries must all match. Omitted or empty lists do not filter.
             properties:
+                connection_ids:
+                    items:
+                        format: uuid
+                        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
+                        type: string
+                    type: array
+                provider_regions:
+                    description: Provider region names, as returned in resource.provider_region.
+                    items:
+                        type: string
+                    type: array
+                regions:
+                    description: Internal region names, as returned in resource.region.
+                    items:
+                        type: string
+                    type: array
                 resource_ids:
                     items:
                         format: uuid
+                        pattern: ^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$
                         type: string
-                    minLength: 1
                     type: array
-            required:
-                - resource_ids
-            type: object
-        ScheduleSelectorTag:
-            properties:
+                resource_types:
+                    description: Stored resource types, as returned in resource.resource_type.
+                    items:
+                        $ref: '#/components/schemas/ResourceType'
+                    type: array
                 tags:
                     description: '"key:value" pairs (e.g. "env:production"). A bare key with no ":value" matches any resource carrying that key, regardless of value. Multiple entries must all match (AND).'
                     items:
                         type: string
-                    minLength: 1
                     type: array
-            required:
-                - tags
             type: object
         ScheduleSettings:
             properties:
@@ -933,6 +1674,45 @@ components:
                 - ENABLED
                 - DISABLED
             type: string
+        SkippedResource:
+            description: A resource a schedule run skipped, and why.
+            properties:
+                backup_type:
+                    description: Set for BACKUP_DENIED.
+                    type: string
+                code:
+                    description: |
+                        MISSING_FROM_CLOUD: the provider no longer lists the resource.
+                        CONNECTION_UNHEALTHY: the connection is pending, its regions are denied, its permission check has no usable result, or the schedule has no backup settings.
+                        BACKUP_DENIED: the connection lacks permission to back up this resource type with the schedule's backup type; see missing_permissions.
+                        New codes may be added; show an unknown code as it is.
+                    enum:
+                        - MISSING_FROM_CLOUD
+                        - CONNECTION_UNHEALTHY
+                        - BACKUP_DENIED
+                    type: string
+                connection_id:
+                    format: uuid
+                    type: string
+                connection_name:
+                    description: Set for CONNECTION_UNHEALTHY and BACKUP_DENIED.
+                    type: string
+                missing_permissions:
+                    description: Permissions the connection lacks, in the provider's own vocabulary. Set for BACKUP_DENIED when the permission check lists them.
+                    items:
+                        type: string
+                    type: array
+                resource_id:
+                    format: uuid
+                    type: string
+                resource_type:
+                    type: string
+            required:
+                - resource_id
+                - code
+                - connection_id
+                - resource_type
+            type: object
         Tag:
             description: Represents a key-value pair used as tags for resources
             properties:
@@ -957,27 +1737,33 @@ components:
                     format: date-time
                     type: string
                 expire_at:
+                    description: When the token stops working. Revoking a token does not change it.
                     format: date-time
                     type: string
                 id:
                     format: uuid
                     type: string
                 masked_key:
-                    description: Masked key, the key is returned only once when the token is created
+                    description: The key. It is returned only once, when the token is created, and is omitted from the token list.
                     type: string
                 name:
+                    type: string
+                revoked_at:
+                    description: When the token was revoked, null if it has not been.
+                    format: date-time
+                    nullable: true
                     type: string
             required:
                 - id
                 - account_id
                 - name
-                - masked_key
                 - created_at
                 - expire_at
             type: object
         TokensInput:
             properties:
                 expire_at:
+                    description: When the token stops working. Must be in the future.
                     format: date-time
                     type: string
                 name:
@@ -987,11 +1773,13 @@ components:
                 - expire_at
             type: object
         TransferSettings:
+            description: '`database_dump` exports each run''s database snapshot to the object storage bucket. It needs a `backup` task whose every `backup_type` is `DATABASE_SNAPSHOT`.'
             properties:
+                database_dump:
+                    $ref: '#/components/schemas/DatabaseDumpTransferSettings'
                 region:
+                    description: Destination region of a copy of each backup, a provider region such as `eu-central-1`. Saving is refused when a backup type is not listed in `copyable_backup_type` of the external types, or when every selected `provider_regions` entry is this region. Each backup of a run is copied to this region and the copy is shown in `copies` of the backup. Retention deletes the copies of a backup with it, and keeps a backup while one of its copies is PENDING or RUNNING.
                     type: string
-            required:
-                - region
             type: object
 info:
     title: BKP API
@@ -1000,21 +1788,29 @@ openapi: 3.0.3
 paths:
     /account:
         get:
+            description: Filter and paginate accounts before retrieving their complete project permission scopes. meta.total counts matching accounts before pagination. Accounts without grants have permissions_scope []. A service account token selects its own identity, never its owner.
             operationId: AccountGet
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
                 - $ref: '#/components/parameters/TracingHeader'
                 - $ref: '#/components/parameters/Pagination'
+                - description: Filter the same self-or-owned-service selection by account type.
+                  in: query
+                  name: type
+                  schema:
+                    $ref: '#/components/schemas/AccountType'
             responses:
                 "200":
                     $ref: '#/components/responses/AccountPermissionsResponse'
+                "400":
+                    $ref: '#/components/responses/400BadRequest'
                 "401":
                     $ref: '#/components/responses/401Unauthorized'
                 "409":
                     $ref: '#/components/responses/409Conflict'
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
-            summary: Returns the current user's accounts
+            summary: List the authenticated account and directly owned service accounts
             tags:
                 - account
         post:
@@ -1041,6 +1837,7 @@ paths:
             tags:
                 - account
         put:
+            description: Returns the obtained account together with its permissions_scope, which contains complete project grants or an empty array.
             operationId: AccountPutObtain
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
@@ -1049,7 +1846,7 @@ paths:
                 $ref: '#/components/requestBodies/AccountObtainRequest'
             responses:
                 "202":
-                    $ref: '#/components/responses/AccountResponse'
+                    $ref: '#/components/responses/AccountPermissionResponse'
                 "400":
                     $ref: '#/components/responses/400BadRequest'
                 "401":
@@ -1113,7 +1910,7 @@ paths:
             tags:
                 - account
         post:
-            description: The method creates a new token and returns it.
+            description: The method creates a new token and returns it. The token stops working at `expire_at`; a past `expire_at` is rejected with 400.
             operationId: AccountTokensPost
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
@@ -1124,6 +1921,8 @@ paths:
             responses:
                 "201":
                     $ref: '#/components/responses/TokenResponse'
+                "400":
+                    $ref: '#/components/responses/400BadRequest'
                 "401":
                     $ref: '#/components/responses/401Unauthorized'
                 "403":
@@ -1135,6 +1934,7 @@ paths:
                 - account
     /account/{account_id}/token/{token_id}:
         delete:
+            description: The token is not removed. It stops authenticating at once, stays in the token list with `revoked_at` set, and keeps its original `expire_at`. Revoking a revoked token changes nothing.
             operationId: AccountTokensDelete
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
@@ -1143,7 +1943,7 @@ paths:
                 - $ref: '#/components/parameters/TokenId'
             responses:
                 "204":
-                    description: Token deleted successfully
+                    description: Token revoked successfully
                 "401":
                     $ref: '#/components/responses/401Unauthorized'
                 "403":
@@ -1152,9 +1952,81 @@ paths:
                     $ref: '#/components/responses/404NotFound'
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
-            summary: Delete a token
+            summary: Revoke a token
             tags:
                 - account
+    /activity-log:
+        get:
+            description: |
+                Requires project/manage on every requested project. When project_id is omitted, searches all projects the authenticated account manages. List filters match any supplied value and combine across parameters. Results are newest first by default.
+            operationId: ActivityLogGet
+            parameters:
+                - $ref: '#/components/parameters/AuthHeader'
+                - $ref: '#/components/parameters/TracingHeader'
+                - $ref: '#/components/parameters/Pagination'
+                - in: query
+                  name: project_id
+                  schema:
+                    items:
+                        format: uuid
+                        type: string
+                    type: array
+                - description: Filter by the account that performed the action.
+                  in: query
+                  name: account_id
+                  schema:
+                    items:
+                        format: uuid
+                        type: string
+                    type: array
+                - description: Filter by the token that authenticated the action.
+                  in: query
+                  name: token_id
+                  schema:
+                    items:
+                        format: uuid
+                        type: string
+                    type: array
+                - description: Match recorded action names such as Project.Update.
+                  in: query
+                  name: action
+                  schema:
+                    items:
+                        type: string
+                    type: array
+                - description: Match recorded activity kinds, read or write.
+                  in: query
+                  name: kind
+                  schema:
+                    items:
+                        type: string
+                    type: array
+                - description: Inclusive lower bound.
+                  in: query
+                  name: occurredFrom
+                  schema:
+                    format: date-time
+                    type: string
+                - description: Inclusive upper bound.
+                  in: query
+                  name: occurredTo
+                  schema:
+                    format: date-time
+                    type: string
+            responses:
+                "200":
+                    $ref: '#/components/responses/ActivityLogsResponse'
+                "400":
+                    $ref: '#/components/responses/400BadRequest'
+                "401":
+                    $ref: '#/components/responses/401Unauthorized'
+                "403":
+                    $ref: '#/components/responses/403Forbidden'
+                "500":
+                    $ref: '#/components/responses/500InternalServerError'
+            summary: List activity for managed projects
+            tags:
+                - activity-log
     /external-types:
         get:
             description: List of external types that the platform uses
@@ -1219,6 +2091,8 @@ paths:
                     $ref: '#/components/responses/401Unauthorized'
                 "403":
                     $ref: '#/components/responses/403Forbidden'
+                "409":
+                    $ref: '#/components/responses/409Conflict'
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
             summary: Create a new project
@@ -1265,9 +2139,52 @@ paths:
                     $ref: '#/components/responses/401Unauthorized'
                 "403":
                     $ref: '#/components/responses/403Forbidden'
+                "409":
+                    $ref: '#/components/responses/409Conflict'
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
             summary: Update an project
+            tags:
+                - project
+    /project/{project_slug}/account/{account_id}:
+        put:
+            description: Requires project/manage. Non-empty sets include project/view; an empty set removes membership. The final manager cannot be removed or demoted.
+            operationId: ProjectAccountPut
+            parameters:
+                - $ref: '#/components/parameters/AuthHeader'
+                - $ref: '#/components/parameters/TracingHeader'
+                - $ref: '#/components/parameters/ProjectSlug'
+                - $ref: '#/components/parameters/AccountId'
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/ProjectAccountPermissionsInput'
+                required: true
+            responses:
+                "200":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/AccountPermission'
+                    description: Target account with only this project's permissions, or an empty scope after removal.
+                "400":
+                    $ref: '#/components/responses/400BadRequest'
+                "401":
+                    $ref: '#/components/responses/401Unauthorized'
+                "403":
+                    $ref: '#/components/responses/403Forbidden'
+                "404":
+                    $ref: '#/components/responses/404NotFound'
+                "409":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Assignment would remove or demote the final project manager (last_project_manager).
+                "500":
+                    $ref: '#/components/responses/500InternalServerError'
+            summary: Replace an existing project member's permissions
             tags:
                 - project
     /project/{project_slug}/accounts:
@@ -1350,6 +2267,55 @@ paths:
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
             summary: List of backups
+            tags:
+                - backup
+    /project/{project_slug}/backup/{backup_id}/copy:
+        get:
+            operationId: BackupCopyGet
+            parameters:
+                - $ref: '#/components/parameters/AuthHeader'
+                - $ref: '#/components/parameters/TracingHeader'
+                - $ref: '#/components/parameters/ProjectSlug'
+                - $ref: '#/components/parameters/BackupId'
+            responses:
+                "200":
+                    $ref: '#/components/responses/BackupCopyListResponse'
+                "401":
+                    $ref: '#/components/responses/401Unauthorized'
+                "403":
+                    $ref: '#/components/responses/403Forbidden'
+                "404":
+                    $ref: '#/components/responses/404NotFound'
+                "500":
+                    $ref: '#/components/responses/500InternalServerError'
+            summary: List copies of a backup, newest first
+            tags:
+                - backup
+        post:
+            description: |
+                Warning: this writes backup data to a bucket of the customer and costs money.
+            operationId: BackupCopyPost
+            parameters:
+                - $ref: '#/components/parameters/AuthHeader'
+                - $ref: '#/components/parameters/TracingHeader'
+                - $ref: '#/components/parameters/ProjectSlug'
+                - $ref: '#/components/parameters/BackupId'
+            requestBody:
+                $ref: '#/components/requestBodies/BackupCopyRequest'
+            responses:
+                "202":
+                    $ref: '#/components/responses/BackupCopyResponse'
+                "400":
+                    $ref: '#/components/responses/400BadRequest'
+                "401":
+                    $ref: '#/components/responses/401Unauthorized'
+                "403":
+                    $ref: '#/components/responses/403Forbidden'
+                "404":
+                    $ref: '#/components/responses/404NotFound'
+                "500":
+                    $ref: '#/components/responses/500InternalServerError'
+            summary: Copy backup to a bucket
             tags:
                 - backup
     /project/{project_slug}/backup/{backup_id}/restore:
@@ -1440,6 +2406,10 @@ paths:
             tags:
                 - connection
         post:
+            description: |
+                Saves the connection with status STATUS_PENDING and returns 201 without contacting the provider.
+                A background healthcheck then sets STATUS_OK, STATUS_DEGRADED or STATUS_FAILED, and a background scan reads its resources.
+                Prefer keyless setup (see the keyless connection operation) over sending provider credentials in the request; through an AI client they pass through the model.
             operationId: ConnectionPost
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
@@ -1486,6 +2456,10 @@ paths:
             tags:
                 - connection
         put:
+            description: |
+                Saves the new access data with status STATUS_PENDING and returns 202 without contacting the provider.
+                A background check of the new credentials then sets STATUS_OK, STATUS_DEGRADED or STATUS_FAILED.
+                Prefer keyless setup (see the keyless connection operation) over sending provider credentials in the request; through an AI client they pass through the model.
             operationId: ConnectionPut
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
@@ -1512,6 +2486,7 @@ paths:
                 - connection
     /project/{project_slug}/connection/{connection_id}/check:
         get:
+            description: Runs the check and returns its report. The status is 200 whenever the check ran, including when the provider rejected the credentials (the report then has regions NOK and an error) or a capability is NOK. The connection status follows the report. The status is 503 when the provider could not be reached; the connection is left unchanged.
             operationId: ConnectionCheck
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
@@ -1520,7 +2495,7 @@ paths:
                 - $ref: '#/components/parameters/ConnectionId'
             responses:
                 "200":
-                    description: Healthcheck status
+                    $ref: '#/components/responses/ConnectionCheckReportResponse'
                 "400":
                     $ref: '#/components/responses/400BadRequest'
                 "401":
@@ -1531,13 +2506,47 @@ paths:
                     $ref: '#/components/responses/404NotFound'
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
-            summary: Healthcheck for the provider to a provider
+                "503":
+                    $ref: '#/components/responses/503ServiceUnavailable'
+            summary: Checks the connection's credentials and per-capability permissions
+            tags:
+                - connection
+    /project/{project_slug}/connection/keyless:
+        get:
+            description: |
+                Returns the External ID, the broker role, the CloudFormation template and a console link that creates the role.
+                Answers 400 for a provider without keyless support or when the platform has no keyless setup configured.
+            operationId: ConnectionKeylessGet
+            parameters:
+                - $ref: '#/components/parameters/AuthHeader'
+                - $ref: '#/components/parameters/TracingHeader'
+                - $ref: '#/components/parameters/ProjectSlug'
+                - description: Provider of the connection, for example aws
+                  in: query
+                  name: provider_kind
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    $ref: '#/components/responses/ConnectionKeylessSetupResponse'
+                "400":
+                    $ref: '#/components/responses/400BadRequest'
+                "401":
+                    $ref: '#/components/responses/401Unauthorized'
+                "403":
+                    $ref: '#/components/responses/403Forbidden'
+                "404":
+                    $ref: '#/components/responses/404NotFound'
+                "500":
+                    $ref: '#/components/responses/500InternalServerError'
+            summary: Setup values for a federated (keyless) connection
             tags:
                 - connection
     /project/{project_slug}/invite:
-        put:
+        post:
             description: The method invites a user to a project and returns it.
-            operationId: ProjectInvitePut
+            operationId: ProjectInvitePost
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
                 - $ref: '#/components/parameters/TracingHeader'
@@ -1546,7 +2555,7 @@ paths:
                 $ref: '#/components/requestBodies/ProjectInviteRequest'
             responses:
                 "201":
-                    $ref: '#/components/responses/AccountPermissionsResponse'
+                    $ref: '#/components/responses/AccountPermissionResponse'
                 "400":
                     $ref: '#/components/responses/400BadRequest'
                 "401":
@@ -1555,14 +2564,21 @@ paths:
                     $ref: '#/components/responses/403Forbidden'
                 "404":
                     $ref: '#/components/responses/404NotFound'
+                "409":
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Error'
+                    description: Account already belongs to this project (account_already_in_project).
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
             summary: Invite a user to a project
             tags:
                 - project
-    /project/{project_slug}/permissions:
+    /project/{project_slug}/notification:
         get:
-            operationId: ProjectPermissionsGet
+            description: Newest first by default. order_field accepts created_at, severity or kind; any other value is refused with 400. Ties are broken by id.
+            operationId: NotificationGet
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
                 - $ref: '#/components/parameters/TracingHeader'
@@ -1570,7 +2586,7 @@ paths:
                 - $ref: '#/components/parameters/Pagination'
             responses:
                 "200":
-                    $ref: '#/components/responses/AccountPermissionsResponse'
+                    $ref: '#/components/responses/NotificationResponse'
                 "400":
                     $ref: '#/components/responses/400BadRequest'
                 "401":
@@ -1579,9 +2595,9 @@ paths:
                     $ref: '#/components/responses/403Forbidden'
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
-            summary: Get all permissions that are available for the authorized account
+            summary: List of project notifications
             tags:
-                - project
+                - notification
     /project/{project_slug}/resource:
         get:
             operationId: ResourceGet
@@ -1609,18 +2625,44 @@ paths:
                     items:
                         type: string
                     type: array
-                - in: query
+                - description: Normalized catalog region names (for example europe-west).
+                  in: query
                   name: region
                   schema:
                     items:
                         type: string
                     type: array
+                - allowEmptyValue: true
+                  description: Exact provider-native regions or zones (for example eu-west-1), distinct from normalized catalog region. Repeat the parameter to match any supplied value (OR); other filters combine with AND. Values are case-sensitive and are not normalized. An empty item matches only an empty stored value; omitted or empty lists impose no restriction.
+                  explode: true
+                  in: query
+                  name: provider_region
+                  schema:
+                    items:
+                        type: string
+                    type: array
+                  style: form
                 - description: '"key:value" pairs (e.g. "env:production"). A bare key with no ":value" matches any resource carrying that key, regardless of value. Multiple entries must all match (AND).'
                   in: query
                   name: tags
                   schema:
                     items:
                         type: string
+                    type: array
+                - description: 'Schedule IDs. Returns only resources that at least one of these schedules has already produced a backup for (any backup status). This reflects backup history, not schedule coverage: a resource matched by a schedule''s selector but not yet backed up by it is not returned.'
+                  in: query
+                  name: has_backup_by_schedule_id
+                  schema:
+                    items:
+                        format: uuid
+                        type: string
+                    type: array
+                - description: Status filter; omitted returns resources of every status.
+                  in: query
+                  name: status
+                  schema:
+                    items:
+                        $ref: '#/components/schemas/ResourceStatus'
                     type: array
             responses:
                 "200":
@@ -1638,6 +2680,55 @@ paths:
             summary: List of resources
             tags:
                 - connection
+    /project/{project_slug}/restore:
+        get:
+            operationId: RestoreGet
+            parameters:
+                - $ref: '#/components/parameters/AuthHeader'
+                - $ref: '#/components/parameters/TracingHeader'
+                - $ref: '#/components/parameters/ProjectSlug'
+                - $ref: '#/components/parameters/Pagination'
+                - in: query
+                  name: backup_id
+                  schema:
+                    items:
+                        format: uuid
+                        type: string
+                    type: array
+                - in: query
+                  name: restored_resource_id
+                  schema:
+                    items:
+                        format: uuid
+                        type: string
+                    type: array
+                - in: query
+                  name: original_resource_id
+                  schema:
+                    items:
+                        format: uuid
+                        type: string
+                    type: array
+                - in: query
+                  name: status
+                  schema:
+                    items:
+                        $ref: '#/components/schemas/BackupRestoreStatus'
+                    type: array
+            responses:
+                "200":
+                    $ref: '#/components/responses/BackupRestoreListResponse'
+                "400":
+                    $ref: '#/components/responses/400BadRequest'
+                "401":
+                    $ref: '#/components/responses/401Unauthorized'
+                "403":
+                    $ref: '#/components/responses/403Forbidden'
+                "500":
+                    $ref: '#/components/responses/500InternalServerError'
+            summary: List of restores
+            tags:
+                - backup
     /project/{project_slug}/schedule:
         get:
             operationId: ScheduleGet
@@ -1695,6 +2786,7 @@ paths:
                 - schedule
     /project/{project_slug}/schedule/{schedule_id}:
         delete:
+            description: Permanently deletes the schedule and cancels its run and retention jobs. A schedule that has run history cannot be deleted and answers 409; disable it with PUT status DISABLED instead.
             operationId: ScheduleDelete
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
@@ -1712,9 +2804,11 @@ paths:
                     $ref: '#/components/responses/403Forbidden'
                 "404":
                     $ref: '#/components/responses/404NotFound'
+                "409":
+                    $ref: '#/components/responses/409Conflict'
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
-            summary: Delete the schedule
+            summary: Delete a schedule that has never run
             tags:
                 - schedule
         put:
@@ -1737,6 +2831,8 @@ paths:
                     $ref: '#/components/responses/403Forbidden'
                 "404":
                     $ref: '#/components/responses/404NotFound'
+                "409":
+                    $ref: '#/components/responses/409Conflict'
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
             summary: Update the schedule
@@ -1769,6 +2865,8 @@ paths:
                 - schedule
     /project/{project_slug}/schedule/{schedule_id}/run:
         post:
+            description: |
+                Warning: this runs the schedule now. It creates backups in the customer's cloud account and costs money.
             operationId: ScheduleRunPost
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'

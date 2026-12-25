@@ -58,12 +58,124 @@ func NewBackupGetCommand() *cobra.Command {
 	return cmd
 }
 
+func NewBackupCopyGetCommand() *cobra.Command {
+	var project string
+	var backupID string
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "List copies of a backup, newest first",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := cli.LoadConfig()
+			if err != nil {
+				return err
+			}
+			if project == "" {
+				project = cfg.CurrentProject
+			}
+			if project == "" {
+				return fmt.Errorf("no project set: pass --project or run `trustattic use <project>`")
+			}
+			apiClient, err := cli.NewAPIClient(cfg)
+			if err != nil {
+				return err
+			}
+			backupIDParsed, err := uuid.Parse(backupID)
+			if err != nil {
+				return fmt.Errorf("invalid --backup-id: %w", err)
+			}
+			resp, err := apiClient.BackupCopyGetWithResponse(
+				cmd.Context(),
+				project,
+				backupIDParsed,
+				&client.BackupCopyGetParams{},
+			)
+			if err != nil {
+				return err
+			}
+			if resp.StatusCode() >= 400 {
+				cli.RenderError(cmd.ErrOrStderr(), &cli.APIError{StatusCode: resp.StatusCode(), Body: resp.Body})
+				return fmt.Errorf("request failed with status %d", resp.StatusCode())
+			}
+			mode := cli.ModeAuto
+			if out, _ := cmd.Flags().GetString("output"); out == "json" {
+				mode = cli.ModeJSON
+			}
+			isTTY := term.IsTerminal(int(os.Stdout.Fd()))
+			return cli.Render(cmd.OutOrStdout(), mode, isTTY, resp.Body)
+		},
+	}
+	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")
+	cmd.Flags().StringVar(&backupID, "backup-id", "", "ID of the backup (required)")
+	_ = cmd.MarkFlagRequired("backup-id")
+	return cmd
+}
+
+func NewBackupCopyPostCommand() *cobra.Command {
+	var project string
+	var backupID string
+	var bucket string
+	cmd := &cobra.Command{
+		Use:   "create",
+		Short: "Copy backup to a bucket",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := cli.LoadConfig()
+			if err != nil {
+				return err
+			}
+			if project == "" {
+				project = cfg.CurrentProject
+			}
+			if project == "" {
+				return fmt.Errorf("no project set: pass --project or run `trustattic use <project>`")
+			}
+			apiClient, err := cli.NewAPIClient(cfg)
+			if err != nil {
+				return err
+			}
+			backupIDParsed, err := uuid.Parse(backupID)
+			if err != nil {
+				return fmt.Errorf("invalid --backup-id: %w", err)
+			}
+			resp, err := apiClient.BackupCopyPostWithResponse(
+				cmd.Context(),
+				project,
+				backupIDParsed,
+				&client.BackupCopyPostParams{},
+				client.BackupCopyPostJSONRequestBody{
+					Bucket: &bucket,
+				},
+			)
+			if err != nil {
+				return err
+			}
+			if resp.StatusCode() >= 400 {
+				cli.RenderError(cmd.ErrOrStderr(), &cli.APIError{StatusCode: resp.StatusCode(), Body: resp.Body})
+				return fmt.Errorf("request failed with status %d", resp.StatusCode())
+			}
+			mode := cli.ModeAuto
+			if out, _ := cmd.Flags().GetString("output"); out == "json" {
+				mode = cli.ModeJSON
+			}
+			isTTY := term.IsTerminal(int(os.Stdout.Fd()))
+			return cli.Render(cmd.OutOrStdout(), mode, isTTY, resp.Body)
+		},
+	}
+	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")
+	cmd.Flags().StringVar(&backupID, "backup-id", "", "ID of the backup (required)")
+	_ = cmd.MarkFlagRequired("backup-id")
+	cmd.Flags().StringVar(&bucket, "bucket", "", "bucket")
+	return cmd
+}
+
 func NewBackupRestorePutCommand() *cobra.Command {
 	var project string
 	var backupID string
 	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Restore backup",
+		Long:  "Restore backup\n\nNote: the following fields cannot be set via CLI flags and are always omitted from the request: database, disk.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := cli.LoadConfig()
@@ -89,7 +201,7 @@ func NewBackupRestorePutCommand() *cobra.Command {
 				project,
 				backupIDParsed,
 				&client.BackupRestorePutParams{},
-				nil,
+				client.BackupRestorePutJSONRequestBody{},
 			)
 			if err != nil {
 				return err
@@ -167,5 +279,50 @@ func NewBackupRestoreGetCommand() *cobra.Command {
 	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")
 	cmd.Flags().StringVar(&backupID, "backup-id", "", "ID of the backup (required)")
 	_ = cmd.MarkFlagRequired("backup-id")
+	return cmd
+}
+
+func NewRestoreGetCommand() *cobra.Command {
+	var project string
+	cmd := &cobra.Command{
+		Use:   "list",
+		Short: "List of restores",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := cli.LoadConfig()
+			if err != nil {
+				return err
+			}
+			if project == "" {
+				project = cfg.CurrentProject
+			}
+			if project == "" {
+				return fmt.Errorf("no project set: pass --project or run `trustattic use <project>`")
+			}
+			apiClient, err := cli.NewAPIClient(cfg)
+			if err != nil {
+				return err
+			}
+			resp, err := apiClient.RestoreGetWithResponse(
+				cmd.Context(),
+				project,
+				&client.RestoreGetParams{},
+			)
+			if err != nil {
+				return err
+			}
+			if resp.StatusCode() >= 400 {
+				cli.RenderError(cmd.ErrOrStderr(), &cli.APIError{StatusCode: resp.StatusCode(), Body: resp.Body})
+				return fmt.Errorf("request failed with status %d", resp.StatusCode())
+			}
+			mode := cli.ModeAuto
+			if out, _ := cmd.Flags().GetString("output"); out == "json" {
+				mode = cli.ModeJSON
+			}
+			isTTY := term.IsTerminal(int(os.Stdout.Fd()))
+			return cli.Render(cmd.OutOrStdout(), mode, isTTY, resp.Body)
+		},
+	}
+	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")
 	return cmd
 }

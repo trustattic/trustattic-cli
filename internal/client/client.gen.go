@@ -18,6 +18,12 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AccessData0AuthMethod.
+const (
+	Federated AccessData0AuthMethod = "federated"
+	Static    AccessData0AuthMethod = "static"
+)
+
 // Defines values for AccountStatus.
 const (
 	ACTIVE   AccountStatus = "ACTIVE"
@@ -31,17 +37,61 @@ const (
 	USER           AccountType = "USER"
 )
 
+// Defines values for ActivityLogEntryKind.
+const (
+	Read  ActivityLogEntryKind = "read"
+	Write ActivityLogEntryKind = "write"
+)
+
+// Defines values for BackupRestoreStatus.
+const (
+	AVAILABLE  BackupRestoreStatus = "AVAILABLE"
+	FAILED     BackupRestoreStatus = "FAILED"
+	INPROGRESS BackupRestoreStatus = "IN_PROGRESS"
+	QUEUED     BackupRestoreStatus = "QUEUED"
+)
+
+// Defines values for BackupStatusDetailsCode.
+const (
+	INTERNAL            BackupStatusDetailsCode = "INTERNAL"
+	INVALIDREGION       BackupStatusDetailsCode = "INVALID_REGION"
+	PROVIDERERROR       BackupStatusDetailsCode = "PROVIDER_ERROR"
+	PROVIDERUNAVAILABLE BackupStatusDetailsCode = "PROVIDER_UNAVAILABLE"
+	RESTORETIMEOUT      BackupStatusDetailsCode = "RESTORE_TIMEOUT"
+	UNKNOWN             BackupStatusDetailsCode = "UNKNOWN"
+)
+
+// Defines values for CheckResultStatus.
+const (
+	NOK CheckResultStatus = "NOK"
+	OK  CheckResultStatus = "OK"
+)
+
 // Defines values for ConnectionStatus.
 const (
-	STATUSDELETED ConnectionStatus = "STATUS_DELETED"
-	STATUSFAILED  ConnectionStatus = "STATUS_FAILED"
-	STATUSOK      ConnectionStatus = "STATUS_OK"
+	STATUSDEGRADED ConnectionStatus = "STATUS_DEGRADED"
+	STATUSFAILED   ConnectionStatus = "STATUS_FAILED"
+	STATUSOK       ConnectionStatus = "STATUS_OK"
+	STATUSPENDING  ConnectionStatus = "STATUS_PENDING"
+)
+
+// Defines values for ResourceStatus.
+const (
+	ResourceStatusACTIVE  ResourceStatus = "ACTIVE"
+	ResourceStatusMISSING ResourceStatus = "MISSING"
 )
 
 // Defines values for ScheduleStatus.
 const (
 	DISABLED ScheduleStatus = "DISABLED"
 	ENABLED  ScheduleStatus = "ENABLED"
+)
+
+// Defines values for SkippedResourceCode.
+const (
+	BACKUPDENIED        SkippedResourceCode = "BACKUP_DENIED"
+	CONNECTIONUNHEALTHY SkippedResourceCode = "CONNECTION_UNHEALTHY"
+	MISSINGFROMCLOUD    SkippedResourceCode = "MISSING_FROM_CLOUD"
 )
 
 // Defines values for AccountGetParamsPaginationOrderDirection.
@@ -54,6 +104,12 @@ const (
 const (
 	AccountTokensGetParamsPaginationOrderDirectionASC  AccountTokensGetParamsPaginationOrderDirection = "ASC"
 	AccountTokensGetParamsPaginationOrderDirectionDESC AccountTokensGetParamsPaginationOrderDirection = "DESC"
+)
+
+// Defines values for ActivityLogGetParamsPaginationOrderDirection.
+const (
+	ActivityLogGetParamsPaginationOrderDirectionASC  ActivityLogGetParamsPaginationOrderDirection = "ASC"
+	ActivityLogGetParamsPaginationOrderDirectionDESC ActivityLogGetParamsPaginationOrderDirection = "DESC"
 )
 
 // Defines values for ProjectGetParamsPaginationOrderDirection.
@@ -80,16 +136,22 @@ const (
 	ConnectionGetParamsPaginationOrderDirectionDESC ConnectionGetParamsPaginationOrderDirection = "DESC"
 )
 
-// Defines values for ProjectPermissionsGetParamsPaginationOrderDirection.
+// Defines values for NotificationGetParamsPaginationOrderDirection.
 const (
-	ProjectPermissionsGetParamsPaginationOrderDirectionASC  ProjectPermissionsGetParamsPaginationOrderDirection = "ASC"
-	ProjectPermissionsGetParamsPaginationOrderDirectionDESC ProjectPermissionsGetParamsPaginationOrderDirection = "DESC"
+	NotificationGetParamsPaginationOrderDirectionASC  NotificationGetParamsPaginationOrderDirection = "ASC"
+	NotificationGetParamsPaginationOrderDirectionDESC NotificationGetParamsPaginationOrderDirection = "DESC"
 )
 
 // Defines values for ResourceGetParamsPaginationOrderDirection.
 const (
 	ResourceGetParamsPaginationOrderDirectionASC  ResourceGetParamsPaginationOrderDirection = "ASC"
 	ResourceGetParamsPaginationOrderDirectionDESC ResourceGetParamsPaginationOrderDirection = "DESC"
+)
+
+// Defines values for RestoreGetParamsPaginationOrderDirection.
+const (
+	RestoreGetParamsPaginationOrderDirectionASC  RestoreGetParamsPaginationOrderDirection = "ASC"
+	RestoreGetParamsPaginationOrderDirectionDESC RestoreGetParamsPaginationOrderDirection = "DESC"
 )
 
 // Defines values for ScheduleGetParamsPaginationOrderDirection.
@@ -109,19 +171,43 @@ type AccessData struct {
 	union json.RawMessage
 }
 
-// AccessData0 AWS provider
+// AccessData0 AWS provider. Static (default) needs access_key_id and secret_access_key; federated needs only role_arn; the platform adds the External ID.
 type AccessData0 struct {
-	// AccessKeyId AWS access key
-	AccessKeyId string `json:"access_key_id"`
+	// AccessKeyId AWS access key (static)
+	AccessKeyId *string `json:"access_key_id,omitempty"`
 
-	// SecretAccessKey AWS secret key
-	SecretAccessKey string `json:"secret_access_key"`
+	// AuthMethod Credential type; absent means static
+	AuthMethod *AccessData0AuthMethod `json:"auth_method,omitempty"`
+
+	// RoleArn Customer role to assume (federated)
+	RoleArn *string `json:"role_arn,omitempty"`
+
+	// SecretAccessKey AWS secret key (static)
+	SecretAccessKey *string `json:"secret_access_key,omitempty"`
 }
+
+// AccessData0AuthMethod Credential type; absent means static
+type AccessData0AuthMethod string
 
 // AccessData1 Google Cloud provider JSON API Key
 type AccessData1 struct {
 	// JsonKey Content of the JSON file with credentials for a service project
 	JsonKey string `json:"json_key"`
+}
+
+// AccessData2 Azure provider service-principal credentials
+type AccessData2 struct {
+	// ClientId Application (client) ID of the service principal
+	ClientId string `json:"client_id"`
+
+	// ClientSecret Client secret of the service principal
+	ClientSecret string `json:"client_secret"`
+
+	// SubscriptionId Subscription the provider operates in
+	SubscriptionId string `json:"subscription_id"`
+
+	// TenantId Microsoft Entra tenant the service principal belongs to
+	TenantId string `json:"tenant_id"`
 }
 
 // Account defines model for Account.
@@ -170,42 +256,202 @@ type AccountStatus string
 // AccountType A kind of the account
 type AccountType string
 
+// ActivityLogEntry defines model for ActivityLogEntry.
+type ActivityLogEntry struct {
+	AccountId *openapi_types.UUID `json:"account_id,omitempty"`
+	Action    string              `json:"action"`
+
+	// Error Sanitized error code recorded for an unsuccessful action.
+	Error      *string              `json:"error,omitempty"`
+	Id         openapi_types.UUID   `json:"id"`
+	Kind       ActivityLogEntryKind `json:"kind"`
+	OccurredAt time.Time            `json:"occurred_at"`
+
+	// Payload Allowlisted details specific to the action.
+	Payload   map[string]interface{} `json:"payload"`
+	ProjectId openapi_types.UUID     `json:"project_id"`
+	Subject   string                 `json:"subject"`
+	SubjectId *string                `json:"subject_id,omitempty"`
+	TokenId   *openapi_types.UUID    `json:"token_id,omitempty"`
+}
+
+// ActivityLogEntryKind defines model for ActivityLogEntry.Kind.
+type ActivityLogEntryKind string
+
 // Backup defines model for Backup.
 type Backup struct {
-	BackupType   BackupType          `json:"backup_type"`
-	ConnectionId openapi_types.UUID  `json:"connection_id"`
-	CreatedAt    time.Time           `json:"created_at"`
-	Id           openapi_types.UUID  `json:"id"`
-	ResourceId   openapi_types.UUID  `json:"resource_id"`
-	RunId        openapi_types.UUID  `json:"run_id"`
-	ScheduleId   *openapi_types.UUID `json:"schedule_id,omitempty"`
-	Status       BackupStatus        `json:"status"`
-	UpdatedAt    time.Time           `json:"updated_at"`
+	BackupType   BackupType         `json:"backup_type"`
+	ConnectionId openapi_types.UUID `json:"connection_id"`
+
+	// Copies The copies made of this backup to other regions. Absent when none was started.
+	Copies    *[]BackupRegionCopy `json:"copies,omitempty"`
+	CreatedAt time.Time           `json:"created_at"`
+
+	// CreatedInternally True for a backup Platform created, false for one found in the cloud
+	CreatedInternally bool               `json:"created_internally"`
+	Id                openapi_types.UUID `json:"id"`
+
+	// LastSeenAt When a scan of the connection last listed the backup. Absent until a scan has listed it.
+	LastSeenAt *time.Time `json:"last_seen_at,omitempty"`
+
+	// ProviderBackupId Cloud-side ID of the backup image or snapshot. Absent until the provider has created it.
+	ProviderBackupId *string `json:"provider_backup_id,omitempty"`
+	ProviderKind     string  `json:"provider_kind"`
+
+	// ProviderRegion Cloud-side region the backup lives in, used for restore
+	ProviderRegion string `json:"provider_region"`
+
+	// ProviderResourceId Cloud-side ID of the source resource
+	ProviderResourceId string `json:"provider_resource_id"`
+
+	// ResourceId Absent when the backup matches no known resource
+	ResourceId *openapi_types.UUID `json:"resource_id,omitempty"`
+
+	// Restorable False when the connection is down, the backup type cannot be restored, or the connection is not allowed to restore it. Restoring a backup that is not restorable is refused with 400.
+	Restorable bool `json:"restorable"`
+
+	// RunId Absent for a backup no schedule run created
+	RunId      *openapi_types.UUID `json:"run_id,omitempty"`
+	ScheduleId *openapi_types.UUID `json:"schedule_id,omitempty"`
+
+	// SourceBackupId Set on a copy of a backup made by a schedule with `settings.transfer.region`; the backup it was copied from. Absent otherwise.
+	SourceBackupId *openapi_types.UUID `json:"source_backup_id,omitempty"`
+
+	// Status One of QUEUED, PENDING, AVAILABLE, FAILED, DELETED or MISSING. MISSING means the cloud no longer reports the backup; it returns to its cloud status if a later scan lists it again.
+	Status BackupStatus `json:"status"`
+
+	// StatusDetails Why a backup or restore failed. Set when the platform recorded a reason, absent otherwise.
+	// A row recorded before codes existed has code UNKNOWN and its old text as message.
+	StatusDetails *BackupStatusDetails `json:"status_details,omitempty"`
+	UpdatedAt     time.Time            `json:"updated_at"`
+}
+
+// BackupCopy One copy of a backup. A copy in a bucket is exported files, not a backup, and cannot be restored.
+type BackupCopy struct {
+	BackupId openapi_types.UUID `json:"backup_id"`
+	Bucket   *string            `json:"bucket,omitempty"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// Location Where the exported files are; omitted until the provider reports it
+	Location *string `json:"location,omitempty"`
+
+	// Restorable Whether the copy can be restored
+	Restorable bool `json:"restorable"`
+
+	// Status One of QUEUED, PENDING, AVAILABLE, FAILED, DELETED or MISSING. MISSING means the cloud no longer reports the backup; it returns to its cloud status if a later scan lists it again.
+	Status BackupStatus `json:"status"`
+
+	// StatusDetails Why a backup or restore failed. Set when the platform recorded a reason, absent otherwise.
+	// A row recorded before codes existed has code UNKNOWN and its old text as message.
+	StatusDetails *BackupStatusDetails `json:"status_details,omitempty"`
+}
+
+// BackupCopyInput Where to copy a backup; bucket is required
+type BackupCopyInput struct {
+	Bucket *string `json:"bucket,omitempty"`
+}
+
+// BackupDatabaseRestoreRequest defines model for BackupDatabaseRestoreRequest.
+type BackupDatabaseRestoreRequest struct {
+	// NetworkRef Network of the restored database, provider-interpreted: a GCP VPC network `projects/<p>/global/networks/<network>`, an AWS DB subnet group name. Empty uses the provider's default (AlloyDB: the source cluster's network; AWS: the AWS default subnet group).
+	NetworkRef *string `json:"network_ref,omitempty"`
+}
+
+// BackupDiskRestoreRequest defines model for BackupDiskRestoreRequest.
+type BackupDiskRestoreRequest struct {
+	Iops            *int64  `json:"iops,omitempty"`
+	KmsKeyId        *string `json:"kms_key_id,omitempty"`
+	Name            *string `json:"name,omitempty"`
+	SizeGb          *int64  `json:"size_gb,omitempty"`
+	ThroughputMibps *int64  `json:"throughput_mibps,omitempty"`
+	VolumeType      *string `json:"volume_type,omitempty"`
+	Zone            *string `json:"zone,omitempty"`
+}
+
+// BackupRegionCopy One copy of a backup to another region of the same account. A finished copy is also a backup of its own, linked to its source with `source_backup_id`.
+type BackupRegionCopy struct {
+	// DestinationRegion Provider region the copy is made in, such as `eu-central-1`.
+	DestinationRegion string `json:"destination_region"`
+
+	// Reason Why the copy FAILED or was SKIPPED. Absent otherwise.
+	Reason *string `json:"reason,omitempty"`
+
+	// Status One of PENDING (planned, or the call is not answered yet), RUNNING, AVAILABLE, FAILED or SKIPPED. A FAILED copy is retried once at the next run of the schedule.
+	Status string `json:"status"`
 }
 
 // BackupRestore defines model for BackupRestore.
 type BackupRestore struct {
-	BackupId  *openapi_types.UUID `json:"backup_id,omitempty"`
-	CreatedAt *time.Time          `json:"created_at,omitempty"`
+	BackupId *openapi_types.UUID `json:"backup_id,omitempty"`
+
+	// CompletedAt When the restore reached AVAILABLE or FAILED; omitted while it is QUEUED or IN_PROGRESS
+	CompletedAt *time.Time `json:"completed_at,omitempty"`
+	CreatedAt   *time.Time `json:"created_at,omitempty"`
 
 	// Id Id of restore
-	Id                 openapi_types.UUID  `json:"id"`
+	Id openapi_types.UUID `json:"id"`
+
+	// OriginalResourceId Resource the restored backup was taken from; absent when the backup matches no known resource
+	OriginalResourceId *openapi_types.UUID `json:"original_resource_id,omitempty"`
+
+	// ProviderBackupId Cloud-side ID of the backup image or snapshot used for the restore
+	ProviderBackupId *string `json:"provider_backup_id,omitempty"`
+	ProviderKind     string  `json:"provider_kind"`
+
+	// ProviderRegion Cloud-side region the restored backup lives in
+	ProviderRegion string `json:"provider_region"`
+
+	// ProviderResourceId Cloud-side ID of the source resource that was backed up
+	ProviderResourceId string `json:"provider_resource_id"`
+
+	// RestoredResourceId The resource created by the restore; set once the provider accepted it, so from IN_PROGRESS on
 	RestoredResourceId *openapi_types.UUID `json:"restored_resource_id,omitempty"`
-	Status             BackupRestoreStatus `json:"status"`
-	UpdatedAt          *time.Time          `json:"updated_at,omitempty"`
+
+	// Status QUEUED until the provider is asked to restore, IN_PROGRESS once it accepted the request and the resource is not up yet, then AVAILABLE or FAILED.
+	Status BackupRestoreStatus `json:"status"`
+
+	// StatusDetails Why a backup or restore failed. Set when the platform recorded a reason, absent otherwise.
+	// A row recorded before codes existed has code UNKNOWN and its old text as message.
+	StatusDetails *BackupStatusDetails `json:"status_details,omitempty"`
+	UpdatedAt     *time.Time           `json:"updated_at,omitempty"`
 }
 
-// BackupRestoreStatus defines model for BackupRestoreStatus.
-type BackupRestoreStatus = string
+// BackupRestoreStatus QUEUED until the provider is asked to restore, IN_PROGRESS once it accepted the request and the resource is not up yet, then AVAILABLE or FAILED.
+type BackupRestoreStatus string
 
-// BackupSettings defines model for BackupSettings.
+// BackupSettings `retention` is optional. When omitted, backups created by this schedule are never deleted automatically and no retention job runs. When set, `days` is required and `amount` additionally caps the number of backups kept; `amount` without `days` is rejected.
 type BackupSettings struct {
-	BackupType BackupTypeSettings        `json:"backup_type"`
-	Retention  ScheduleRetentionSettings `json:"retention"`
+	BackupType BackupTypeSettings         `json:"backup_type"`
+	Retention  *ScheduleRetentionSettings `json:"retention,omitempty"`
 }
 
-// BackupStatus defines model for BackupStatus.
+// BackupStatus One of QUEUED, PENDING, AVAILABLE, FAILED, DELETED or MISSING. MISSING means the cloud no longer reports the backup; it returns to its cloud status if a later scan lists it again.
 type BackupStatus = string
+
+// BackupStatusDetails Why a backup or restore failed. Set when the platform recorded a reason, absent otherwise.
+// A row recorded before codes existed has code UNKNOWN and its old text as message.
+type BackupStatusDetails struct {
+	// Code INVALID_REGION: the stored provider region is empty or is a normalized region name, not one the provider accepts.
+	// PROVIDER_UNAVAILABLE: the platform could not get a provider client for the connection.
+	// PROVIDER_ERROR: the provider rejected or failed the backup or restore call.
+	// RESTORE_TIMEOUT: the restored resource did not become available in time. Restores only.
+	// INTERNAL: any other platform-side failure.
+	// UNKNOWN: recorded before codes existed; only message is meaningful.
+	// New codes may be added; show an unknown code as it is.
+	Code BackupStatusDetailsCode `json:"code"`
+
+	// Message Provider or platform error text, unchanged.
+	Message string `json:"message"`
+}
+
+// BackupStatusDetailsCode INVALID_REGION: the stored provider region is empty or is a normalized region name, not one the provider accepts.
+// PROVIDER_UNAVAILABLE: the platform could not get a provider client for the connection.
+// PROVIDER_ERROR: the provider rejected or failed the backup or restore call.
+// RESTORE_TIMEOUT: the restored resource did not become available in time. Restores only.
+// INTERNAL: any other platform-side failure.
+// UNKNOWN: recorded before codes existed; only message is meaningful.
+// New codes may be added; show an unknown code as it is.
+type BackupStatusDetailsCode string
 
 // BackupType defines model for BackupType.
 type BackupType = string
@@ -225,12 +471,44 @@ type BackupTypeMap struct {
 // BackupTypeSettings defines model for BackupTypeSettings.
 type BackupTypeSettings = []BackupTypeItem
 
+// CheckResult Outcome of one probed capability.
+type CheckResult struct {
+	// Message Free text from the provider.
+	Message *string `json:"message,omitempty"`
+
+	// Missing Permissions the credentials lack, in the provider's own vocabulary (IAM action, GCP permission, Azure action).
+	Missing *[]string         `json:"missing,omitempty"`
+	Status  CheckResultStatus `json:"status"`
+}
+
+// CheckResultStatus defines model for CheckResult.Status.
+type CheckResultStatus string
+
 // Connection defines model for Connection.
 type Connection struct {
 	Id           openapi_types.UUID `json:"id"`
 	Name         string             `json:"name"`
 	ProviderKind string             `json:"provider_kind"`
-	Status       ConnectionStatus   `json:"status"`
+
+	// Status STATUS_OK: every probed capability is granted.
+	// STATUS_DEGRADED: the connection works, but a capability is denied or the permission check could not run; see status_details.
+	// STATUS_FAILED: the provider rejects the connection or its regions are denied.
+	Status ConnectionStatus `json:"status"`
+
+	// StatusDetails Per-capability permission report of a connection.
+	StatusDetails *ConnectionCheckReport `json:"status_details,omitempty"`
+}
+
+// ConnectionCheckReport Per-capability permission report of a connection.
+type ConnectionCheckReport struct {
+	// Error Present only when the check could not fully run, e.g. the provider rejected the credentials.
+	Error *string `json:"error,omitempty"`
+
+	// Regions Outcome of one probed capability.
+	Regions CheckResult `json:"regions"`
+
+	// ResourceTypes Keyed by resource type. Absent when the provider reports regions only.
+	ResourceTypes *map[string]ResourceTypeCheckReport `json:"resource_types,omitempty"`
 }
 
 // ConnectionCreateInput defines model for ConnectionCreateInput.
@@ -240,13 +518,50 @@ type ConnectionCreateInput struct {
 	ProviderKind *string     `json:"provider_kind,omitempty"`
 }
 
-// ConnectionStatus defines model for ConnectionStatus.
+// ConnectionKeylessSetup defines model for ConnectionKeylessSetup.
+type ConnectionKeylessSetup struct {
+	// BrokerRoleArn The platform role the customer's role must trust.
+	BrokerRoleArn string `json:"broker_role_arn"`
+
+	// ExternalId The External ID the role's trust policy must require; the platform sets it on every federated connection.
+	ExternalId string `json:"external_id"`
+
+	// LaunchUrl AWS console link that opens the template with the parameters filled in.
+	LaunchUrl string `json:"launch_url"`
+
+	// TemplateUrl The CloudFormation template that creates the role.
+	TemplateUrl string `json:"template_url"`
+}
+
+// ConnectionStatus STATUS_OK: every probed capability is granted.
+// STATUS_DEGRADED: the connection works, but a capability is denied or the permission check could not run; see status_details.
+// STATUS_FAILED: the provider rejects the connection or its regions are denied.
 type ConnectionStatus string
 
 // ConnectionUpdateInput defines model for ConnectionUpdateInput.
 type ConnectionUpdateInput struct {
 	AccessData *AccessData `json:"access_data,omitempty"`
 	Name       *string     `json:"name,omitempty"`
+}
+
+// DatabaseCapacity defines model for DatabaseCapacity.
+type DatabaseCapacity struct {
+	// Class Instance class, for example db.r6g.large. Empty if serverless.
+	Class string `json:"class"`
+
+	// Mode PROVISIONED or SERVERLESS.
+	Mode string `json:"mode"`
+
+	// NodeCount Number of nodes or shards. 0 if not applicable.
+	NodeCount int32 `json:"node_count"`
+
+	// StorageGb Allocated storage in GB. 0 if serverless or unmetered.
+	StorageGb int32 `json:"storage_gb"`
+}
+
+// DatabaseDumpTransferSettings defines model for DatabaseDumpTransferSettings.
+type DatabaseDumpTransferSettings struct {
+	ObjectStorage ObjectStorageSettings `json:"object_storage"`
 }
 
 // Error defines model for Error.
@@ -263,6 +578,10 @@ type ExternalTypes struct {
 	// BackupType All available backup types
 	BackupType []BackupTypeMap `json:"backup_type"`
 
+	// CopyableBackupType Backup types a provider kind can copy to another region, per resource type, in the same row shape as restorable_backup_type.
+	// Absent when the backend publishes none. Offer a copy region in a schedule only for types listed here.
+	CopyableBackupType *[]RestorableBackupTypeMap `json:"copyable_backup_type,omitempty"`
+
 	// Providers Provider's kind is the type of provider, like 'aws' or 'gcp'
 	Providers []Provider `json:"providers"`
 
@@ -274,11 +593,51 @@ type ExternalTypes struct {
 
 	// ResourceType Resource type is the type of resource, like 'compute_instance' or 'storage_bucket'
 	ResourceType []string `json:"resource_type"`
+
+	// RestorableBackupType Backup types a provider kind can restore, per resource type. A subset of backup_type.
+	// Offer Restore only for AVAILABLE backups whose type is listed for their provider kind and resource type.
+	RestorableBackupType []RestorableBackupTypeMap `json:"restorable_backup_type"`
 }
 
 // Meta defines model for Meta.
 type Meta struct {
 	Total int `json:"total"`
+}
+
+// Notification defines model for Notification.
+type Notification struct {
+	// Attributes Extra facts about the problem as string pairs, such as backup_id, run_id or error; absent when none
+	Attributes *map[string]string `json:"attributes,omitempty"`
+	CreatedAt  time.Time          `json:"created_at"`
+
+	// Details Raw JSON of the problem as the process that raised it stored it; absent when none
+	Details *map[string]interface{} `json:"details,omitempty"`
+	Id      openapi_types.UUID      `json:"id"`
+
+	// Kind backup_failed, connection_unhealthy, run_skipped or recovered; new kinds may be added
+	Kind       string             `json:"kind"`
+	Message    string             `json:"message"`
+	ProjectId  openapi_types.UUID `json:"project_id"`
+	ResolvedAt *time.Time         `json:"resolved_at,omitempty"`
+
+	// ResolvesId On a recovered notification, the id of the failure it resolves
+	ResolvesId *openapi_types.UUID `json:"resolves_id,omitempty"`
+
+	// Severity error or notify
+	Severity string `json:"severity"`
+
+	// Status open or resolved on a failure; absent on a recovered notification
+	Status      *string            `json:"status,omitempty"`
+	SubjectId   openapi_types.UUID `json:"subject_id"`
+	SubjectType string             `json:"subject_type"`
+
+	// UpdatedAt moves when an open failure is raised again
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+// ObjectStorageSettings defines model for ObjectStorageSettings.
+type ObjectStorageSettings struct {
+	Bucket string `json:"bucket"`
 }
 
 // Permission defines model for Permission.
@@ -303,6 +662,11 @@ type Project struct {
 	LogoUrl string             `json:"logo_url"`
 	Name    string             `json:"name"`
 	Slug    string             `json:"slug"`
+}
+
+// ProjectAccountPermissionsInput defines model for ProjectAccountPermissionsInput.
+type ProjectAccountPermissionsInput struct {
+	Permissions Permissions `json:"permissions"`
 }
 
 // ProjectInput defines model for ProjectInput.
@@ -344,23 +708,144 @@ type Resource struct {
 	CreatedAt    time.Time          `json:"created_at"`
 
 	// Id Resource ID in the BKP system
-	Id                 openapi_types.UUID `json:"id"`
-	LastUpdatedAt      time.Time          `json:"last_updated_at"`
-	ProviderKind       string             `json:"provider_kind"`
-	ProviderResourceId string             `json:"provider_resource_id"`
-	Region             string             `json:"region"`
-	ResourceState      ResourceState      `json:"resource_state"`
-	ResourceType       ResourceType       `json:"resource_type"`
+	Id openapi_types.UUID `json:"id"`
+
+	// LastSeenAt When a scan of the connection last returned the resource.
+	LastSeenAt time.Time `json:"last_seen_at"`
+
+	// MissingSince When a scan first did not return the resource; set only while status is MISSING.
+	MissingSince *time.Time `json:"missing_since,omitempty"`
+
+	// Name Cloud console name of the resource, or the provider resource ID when the cloud reports no name. Never empty.
+	Name         string `json:"name"`
+	ProviderKind string `json:"provider_kind"`
+
+	// ProviderRegion Stored provider-native region (for example eu-west-1 or europe-west1), preserved without catalog translation. Rows scanned before a provider reported zones separately may still hold a zone. May be empty for legacy data.
+	ProviderRegion     string `json:"provider_region"`
+	ProviderResourceId string `json:"provider_resource_id"`
+
+	// ProviderZones Zones the resource runs in, as the provider names them (for example europe-west1-b or eu-west-1a), primary first. Empty when the provider reports no zone, and until the resource is scanned again.
+	ProviderZones []string `json:"provider_zones"`
+
+	// Region Normalized catalog region name (for example europe-west).
+	Region string `json:"region"`
+
+	// ResourceDetails Details the provider reports for resources of a specific type: a compute instance, a database, a disk or an object storage bucket. Absent for other resource types, and until the connection has been scanned again after the details were first kept.
+	ResourceDetails *Resource_ResourceDetails `json:"resource_details,omitempty"`
+	ResourceState   ResourceState             `json:"resource_state"`
+	ResourceType    ResourceType              `json:"resource_type"`
+
+	// Status ACTIVE while the cloud reports the resource. MISSING once a complete scan of the connection did not return it; schedules skip it, and it returns to ACTIVE when a scan returns it again.
+	Status ResourceStatus `json:"status"`
 
 	// Tags List of tags for the resource
 	Tags []Tag `json:"tags"`
 }
 
+// Resource_ResourceDetails Details the provider reports for resources of a specific type: a compute instance, a database, a disk or an object storage bucket. Absent for other resource types, and until the connection has been scanned again after the details were first kept.
+type Resource_ResourceDetails struct {
+	union json.RawMessage
+}
+
+// ResourceDetailsBucket defines model for ResourceDetailsBucket.
+type ResourceDetailsBucket struct {
+	// PublicAccess True when the bucket is publicly accessible, that is, the provider's setting does not block public access; a missing public-access block is true. False when the setting blocks public access, and also when it could not be read.
+	PublicAccess bool `json:"public_access"`
+
+	// Versioning True only when object versioning is on; suspended or never enabled is false.
+	Versioning bool `json:"versioning"`
+}
+
+// ResourceDetailsComputeInstance defines model for ResourceDetailsComputeInstance.
+type ResourceDetailsComputeInstance struct {
+	// Architecture CPU architecture, for example arm64 or x86_64.
+	Architecture string `json:"architecture"`
+
+	// InstanceState Provider-reported state of the instance, for example running.
+	InstanceState string `json:"instance_state"`
+
+	// InstanceType Provider instance type, for example t4g.small.
+	InstanceType string `json:"instance_type"`
+}
+
+// ResourceDetailsDatabase defines model for ResourceDetailsDatabase.
+type ResourceDetailsDatabase struct {
+	Capacity DatabaseCapacity `json:"capacity"`
+
+	// Endpoint Host name clients connect to. Empty for regional-endpoint services.
+	Endpoint string `json:"endpoint"`
+
+	// Engine Database engine, for example postgres or mysql.
+	Engine        string `json:"engine"`
+	EngineVersion string `json:"engine_version"`
+
+	// Port 0 when not applicable.
+	Port int32 `json:"port"`
+
+	// Relational Set only for relational databases.
+	Relational *ResourceDetailsRelationalDatabase `json:"relational,omitempty"`
+}
+
+// ResourceDetailsDisk defines model for ResourceDetailsDisk.
+type ResourceDetailsDisk struct {
+	// AttachedTo Provider ids of the instances the disk is attached to; empty when unattached.
+	AttachedTo []string `json:"attached_to"`
+	Encrypted  bool     `json:"encrypted"`
+
+	// Iops 0 when not applicable.
+	Iops int64 `json:"iops"`
+
+	// KmsKeyId Empty when the disk is not encrypted with a customer-managed key.
+	KmsKeyId string `json:"kms_key_id"`
+	SizeGb   int64  `json:"size_gb"`
+
+	// ThroughputMibps 0 when not applicable.
+	ThroughputMibps int64 `json:"throughput_mibps"`
+
+	// VolumeType Provider volume type, for example gp3.
+	VolumeType string `json:"volume_type"`
+}
+
+// ResourceDetailsRelationalDatabase Set only for relational databases.
+type ResourceDetailsRelationalDatabase struct {
+	// ClusterRole One of STANDALONE, CLUSTER or CLUSTER_MEMBER.
+	ClusterRole      string `json:"cluster_role"`
+	HighAvailability bool   `json:"high_availability"`
+}
+
 // ResourceState defines model for ResourceState.
 type ResourceState = string
 
+// ResourceStatus ACTIVE while the cloud reports the resource. MISSING once a complete scan of the connection did not return it; schedules skip it, and it returns to ACTIVE when a scan returns it again.
+type ResourceStatus string
+
 // ResourceType defines model for ResourceType.
 type ResourceType = string
+
+// ResourceTypeCheckReport Capabilities of one resource type. A leaf the check did not report is absent.
+type ResourceTypeCheckReport struct {
+	// Backup Keyed by backup type. Lists only the types the provider offers for this resource type.
+	Backup *map[string]CheckResult `json:"backup,omitempty"`
+
+	// Delete Keyed by backup type. Can Trustattic delete backups of this type that it created; informational, a denied delete does not make the connection DEGRADED.
+	Delete *map[string]CheckResult `json:"delete,omitempty"`
+
+	// Read Outcome of one probed capability.
+	Read *CheckResult `json:"read,omitempty"`
+
+	// Restore Keyed by backup type. Lists only the types the provider can restore for this resource type.
+	Restore *map[string]CheckResult `json:"restore,omitempty"`
+
+	// ScanBackups Outcome of one probed capability.
+	ScanBackups *CheckResult `json:"scan_backups,omitempty"`
+}
+
+// RestorableBackupTypeMap defines model for RestorableBackupTypeMap.
+type RestorableBackupTypeMap struct {
+	BackupType   []BackupType `json:"backup_type"`
+	ProviderKind string       `json:"provider_kind"`
+	ResourceType ResourceType `json:"resource_type"`
+}
 
 // Schedule defines model for Schedule.
 type Schedule struct {
@@ -370,18 +855,36 @@ type Schedule struct {
 	LastRun        *time.Time         `json:"last_run,omitempty"`
 	Name           string             `json:"name"`
 	NextRun        time.Time          `json:"next_run"`
-	Selector       ScheduleSelector   `json:"selector"`
-	Settings       ScheduleSettings   `json:"settings"`
-	Status         ScheduleStatus     `json:"status"`
+
+	// Selector Combine any criteria to select resources. Different fields must all match (AND); values within each list are alternatives (OR), except tags, whose entries must all match. Omitted or empty lists do not filter.
+	Selector ScheduleSelector `json:"selector"`
+	Settings ScheduleSettings `json:"settings"`
+	Status   ScheduleStatus   `json:"status"`
 }
 
 // ScheduleHistoryItem defines model for ScheduleHistoryItem.
 type ScheduleHistoryItem struct {
-	Id         openapi_types.UUID `json:"id"`
-	RunAt      time.Time          `json:"run_at"`
-	RunId      openapi_types.UUID `json:"run_id"`
+	Id    openapi_types.UUID `json:"id"`
+	RunAt time.Time          `json:"run_at"`
+
+	// RunId Run ID with leading and trailing 0 and - trimmed.
+	RunId      string             `json:"run_id"`
 	ScheduleId openapi_types.UUID `json:"schedule_id"`
 	Status     string             `json:"status"`
+
+	// StatusDetails Resources a schedule run skipped because they are missing from the cloud, or their connection is unhealthy or lacks a permission. Absent when there were none.
+	// A run recorded before this object existed has only message.
+	StatusDetails *ScheduleHistoryStatusDetails `json:"status_details,omitempty"`
+}
+
+// ScheduleHistoryStatusDetails Resources a schedule run skipped because they are missing from the cloud, or their connection is unhealthy or lacks a permission. Absent when there were none.
+// A run recorded before this object existed has only message.
+type ScheduleHistoryStatusDetails struct {
+	// Message Free text of a run recorded before this object existed. Never set on newer runs.
+	Message *string `json:"message,omitempty"`
+
+	// Skipped One entry per skipped resource.
+	Skipped *[]SkippedResource `json:"skipped,omitempty"`
 }
 
 // ScheduleInput defines model for ScheduleInput.
@@ -390,41 +893,81 @@ type ScheduleInput struct {
 	CronExpression string `json:"cron_expression"`
 
 	// Name Name of the schedule, if not defined, then will be generated
-	Name     *string          `json:"name,omitempty"`
+	Name *string `json:"name,omitempty"`
+
+	// Selector Combine any criteria to select resources. Different fields must all match (AND); values within each list are alternatives (OR), except tags, whose entries must all match. Omitted or empty lists do not filter.
 	Selector ScheduleSelector `json:"selector"`
 	Settings ScheduleSettings `json:"settings"`
+
+	// Status Optional; absent leaves the status unchanged. Only PUT accepts DISABLED: it cancels the schedule's run and retention jobs. A PUT with ENABLED on a disabled schedule applies the submitted definition and plans the jobs again; any other PUT of a disabled schedule answers 409. A schedule cannot be created DISABLED.
+	Status *ScheduleStatus `json:"status,omitempty"`
 }
 
 // ScheduleRetentionSettings defines model for ScheduleRetentionSettings.
 type ScheduleRetentionSettings struct {
+	// Amount Keep at most this many of the newest backups.
 	Amount *int `json:"amount,omitempty"`
-	Days   int  `json:"days"`
+
+	// Days Delete backups older than this many days.
+	Days int `json:"days"`
 }
 
-// ScheduleSelector defines model for ScheduleSelector.
+// ScheduleSelector Combine any criteria to select resources. Different fields must all match (AND); values within each list are alternatives (OR), except tags, whose entries must all match. Omitted or empty lists do not filter.
 type ScheduleSelector struct {
-	union json.RawMessage
-}
+	ConnectionIds *[]openapi_types.UUID `json:"connection_ids,omitempty"`
 
-// ScheduleSelectorResourceId defines model for ScheduleSelectorResourceId.
-type ScheduleSelectorResourceId struct {
-	ResourceIds []openapi_types.UUID `json:"resource_ids"`
-}
+	// ProviderRegions Provider region names, as returned in resource.provider_region.
+	ProviderRegions *[]string `json:"provider_regions,omitempty"`
 
-// ScheduleSelectorTag defines model for ScheduleSelectorTag.
-type ScheduleSelectorTag struct {
+	// Regions Internal region names, as returned in resource.region.
+	Regions     *[]string             `json:"regions,omitempty"`
+	ResourceIds *[]openapi_types.UUID `json:"resource_ids,omitempty"`
+
+	// ResourceTypes Stored resource types, as returned in resource.resource_type.
+	ResourceTypes *[]ResourceType `json:"resource_types,omitempty"`
+
 	// Tags "key:value" pairs (e.g. "env:production"). A bare key with no ":value" matches any resource carrying that key, regardless of value. Multiple entries must all match (AND).
-	Tags []string `json:"tags"`
+	Tags *[]string `json:"tags,omitempty"`
 }
 
 // ScheduleSettings defines model for ScheduleSettings.
 type ScheduleSettings struct {
-	Backup   *BackupSettings   `json:"backup,omitempty"`
+	// Backup `retention` is optional. When omitted, backups created by this schedule are never deleted automatically and no retention job runs. When set, `days` is required and `amount` additionally caps the number of backups kept; `amount` without `days` is rejected.
+	Backup *BackupSettings `json:"backup,omitempty"`
+
+	// Transfer `database_dump` exports each run's database snapshot to the object storage bucket. It needs a `backup` task whose every `backup_type` is `DATABASE_SNAPSHOT`.
 	Transfer *TransferSettings `json:"transfer,omitempty"`
 }
 
 // ScheduleStatus defines model for ScheduleStatus.
 type ScheduleStatus string
+
+// SkippedResource A resource a schedule run skipped, and why.
+type SkippedResource struct {
+	// BackupType Set for BACKUP_DENIED.
+	BackupType *string `json:"backup_type,omitempty"`
+
+	// Code MISSING_FROM_CLOUD: the provider no longer lists the resource.
+	// CONNECTION_UNHEALTHY: the connection is pending, its regions are denied, its permission check has no usable result, or the schedule has no backup settings.
+	// BACKUP_DENIED: the connection lacks permission to back up this resource type with the schedule's backup type; see missing_permissions.
+	// New codes may be added; show an unknown code as it is.
+	Code         SkippedResourceCode `json:"code"`
+	ConnectionId openapi_types.UUID  `json:"connection_id"`
+
+	// ConnectionName Set for CONNECTION_UNHEALTHY and BACKUP_DENIED.
+	ConnectionName *string `json:"connection_name,omitempty"`
+
+	// MissingPermissions Permissions the connection lacks, in the provider's own vocabulary. Set for BACKUP_DENIED when the permission check lists them.
+	MissingPermissions *[]string          `json:"missing_permissions,omitempty"`
+	ResourceId         openapi_types.UUID `json:"resource_id"`
+	ResourceType       string             `json:"resource_type"`
+}
+
+// SkippedResourceCode MISSING_FROM_CLOUD: the provider no longer lists the resource.
+// CONNECTION_UNHEALTHY: the connection is pending, its regions are denied, its permission check has no usable result, or the schedule has no backup settings.
+// BACKUP_DENIED: the connection lacks permission to back up this resource type with the schedule's backup type; see missing_permissions.
+// New codes may be added; show an unknown code as it is.
+type SkippedResourceCode string
 
 // Tag Represents a key-value pair used as tags for resources
 type Tag struct {
@@ -439,25 +982,34 @@ type Tag struct {
 type Token struct {
 	AccountId openapi_types.UUID `json:"account_id"`
 	CreatedAt time.Time          `json:"created_at"`
-	ExpireAt  time.Time          `json:"expire_at"`
-	Id        openapi_types.UUID `json:"id"`
 
-	// MaskedKey Masked key, the key is returned only once when the token is created
-	MaskedKey string `json:"masked_key"`
-	Name      string `json:"name"`
+	// ExpireAt When the token stops working. Revoking a token does not change it.
+	ExpireAt time.Time          `json:"expire_at"`
+	Id       openapi_types.UUID `json:"id"`
+
+	// MaskedKey The key. It is returned only once, when the token is created, and is omitted from the token list.
+	MaskedKey *string `json:"masked_key,omitempty"`
+	Name      string  `json:"name"`
+
+	// RevokedAt When the token was revoked, null if it has not been.
+	RevokedAt *time.Time `json:"revoked_at"`
 }
 
 // TokensInput defines model for TokensInput.
 type TokensInput struct {
+	// ExpireAt When the token stops working. Must be in the future.
 	ExpireAt time.Time `json:"expire_at"`
 
 	// Name Name of the token, if not defined, the name will be generated automatically.
 	Name *string `json:"name,omitempty"`
 }
 
-// TransferSettings defines model for TransferSettings.
+// TransferSettings `database_dump` exports each run's database snapshot to the object storage bucket. It needs a `backup` task whose every `backup_type` is `DATABASE_SNAPSHOT`.
 type TransferSettings struct {
-	Region string `json:"region"`
+	DatabaseDump *DatabaseDumpTransferSettings `json:"database_dump,omitempty"`
+
+	// Region Destination region of a copy of each backup, a provider region such as `eu-central-1`. Saving is refused when a backup type is not listed in `copyable_backup_type` of the external types, or when every selected `provider_regions` entry is this region. Each backup of a run is copied to this region and the copy is shown in `copies` of the backup. Retention deletes the copies of a backup with it, and keeps a backup while one of its copies is PENDING or RUNNING.
+	Region *string `json:"region,omitempty"`
 }
 
 // AccountId defines model for AccountId.
@@ -513,6 +1065,12 @@ type N409Conflict = Error
 // N500InternalServerError defines model for 500InternalServerError.
 type N500InternalServerError = Error
 
+// N503ServiceUnavailable defines model for 503ServiceUnavailable.
+type N503ServiceUnavailable = Error
+
+// AccountPermissionResponse defines model for AccountPermissionResponse.
+type AccountPermissionResponse = AccountPermission
+
 // AccountPermissionsResponse defines model for AccountPermissionsResponse.
 type AccountPermissionsResponse struct {
 	Data AccountPermissions `json:"data"`
@@ -522,10 +1080,31 @@ type AccountPermissionsResponse struct {
 // AccountResponse defines model for AccountResponse.
 type AccountResponse = Account
 
+// ActivityLogsResponse defines model for ActivityLogsResponse.
+type ActivityLogsResponse struct {
+	Data []ActivityLogEntry `json:"data"`
+	Meta Meta               `json:"meta"`
+}
+
+// BackupCopyListResponse defines model for BackupCopyListResponse.
+type BackupCopyListResponse struct {
+	Data []BackupCopy `json:"data"`
+	Meta Meta         `json:"meta"`
+}
+
+// BackupCopyResponse One copy of a backup. A copy in a bucket is exported files, not a backup, and cannot be restored.
+type BackupCopyResponse = BackupCopy
+
 // BackupResponse defines model for BackupResponse.
 type BackupResponse struct {
 	Data []Backup `json:"data"`
 	Meta Meta     `json:"meta"`
+}
+
+// BackupRestoreListResponse defines model for BackupRestoreListResponse.
+type BackupRestoreListResponse struct {
+	Data []BackupRestore `json:"data"`
+	Meta Meta            `json:"meta"`
 }
 
 // BackupRestoreResponse defines model for BackupRestoreResponse.
@@ -538,6 +1117,12 @@ type CommonExternalTypesResponse = ExternalTypes
 type CommonPermissionsResponse struct {
 	Data Permissions `json:"data"`
 }
+
+// ConnectionCheckReportResponse Per-capability permission report of a connection.
+type ConnectionCheckReportResponse = ConnectionCheckReport
+
+// ConnectionKeylessSetupResponse defines model for ConnectionKeylessSetupResponse.
+type ConnectionKeylessSetupResponse = ConnectionKeylessSetup
 
 // ConnectionResourcesResponse defines model for ConnectionResourcesResponse.
 type ConnectionResourcesResponse struct {
@@ -552,6 +1137,12 @@ type ConnectionResponse = Connection
 type ConnectionsResponse struct {
 	Data []Connection `json:"data"`
 	Meta Meta         `json:"meta"`
+}
+
+// NotificationResponse defines model for NotificationResponse.
+type NotificationResponse struct {
+	Data []Notification `json:"data"`
+	Meta Meta           `json:"meta"`
 }
 
 // ProjectResponse defines model for ProjectResponse.
@@ -593,8 +1184,14 @@ type AccountObtainRequest = AccountObtainInput
 // AccountRequest defines model for AccountRequest.
 type AccountRequest = AccountInput
 
+// BackupCopyRequest Where to copy a backup; bucket is required
+type BackupCopyRequest = BackupCopyInput
+
 // BackupRestoreRequest defines model for BackupRestoreRequest.
-type BackupRestoreRequest = interface{}
+type BackupRestoreRequest struct {
+	Database *BackupDatabaseRestoreRequest `json:"database,omitempty"`
+	Disk     *BackupDiskRestoreRequest     `json:"disk,omitempty"`
+}
 
 // ConnectionCreateRequest defines model for ConnectionCreateRequest.
 type ConnectionCreateRequest = ConnectionCreateInput
@@ -621,7 +1218,10 @@ type TokensRequest = TokensInput
 
 // AccountGetParams defines parameters for AccountGet.
 type AccountGetParams struct {
-	Pagination *Pagination    `form:"pagination,omitempty" json:"pagination,omitempty"`
+	Pagination *Pagination `form:"pagination,omitempty" json:"pagination,omitempty"`
+
+	// Type Filter the same self-or-owned-service selection by account type.
+	Type       *AccountType   `form:"type,omitempty" json:"type,omitempty"`
 	XAuthToken AuthHeader     `json:"X-Auth-Token"`
 	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
 }
@@ -669,6 +1269,35 @@ type AccountTokensDeleteParams struct {
 	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
 }
 
+// ActivityLogGetParams defines parameters for ActivityLogGet.
+type ActivityLogGetParams struct {
+	Pagination *Pagination           `form:"pagination,omitempty" json:"pagination,omitempty"`
+	ProjectId  *[]openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
+
+	// AccountId Filter by the account that performed the action.
+	AccountId *[]openapi_types.UUID `form:"account_id,omitempty" json:"account_id,omitempty"`
+
+	// TokenId Filter by the token that authenticated the action.
+	TokenId *[]openapi_types.UUID `form:"token_id,omitempty" json:"token_id,omitempty"`
+
+	// Action Match recorded action names such as Project.Update.
+	Action *[]string `form:"action,omitempty" json:"action,omitempty"`
+
+	// Kind Match recorded activity kinds, read or write.
+	Kind *[]string `form:"kind,omitempty" json:"kind,omitempty"`
+
+	// OccurredFrom Inclusive lower bound.
+	OccurredFrom *time.Time `form:"occurredFrom,omitempty" json:"occurredFrom,omitempty"`
+
+	// OccurredTo Inclusive upper bound.
+	OccurredTo *time.Time     `form:"occurredTo,omitempty" json:"occurredTo,omitempty"`
+	XAuthToken AuthHeader     `json:"X-Auth-Token"`
+	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
+}
+
+// ActivityLogGetParamsPaginationOrderDirection defines parameters for ActivityLogGet.
+type ActivityLogGetParamsPaginationOrderDirection string
+
 // ProjectGetParams defines parameters for ProjectGet.
 type ProjectGetParams struct {
 	Pagination *Pagination    `form:"pagination,omitempty" json:"pagination,omitempty"`
@@ -693,6 +1322,12 @@ type ProjectSlugGetParams struct {
 
 // ProjectPutParams defines parameters for ProjectPut.
 type ProjectPutParams struct {
+	XAuthToken AuthHeader     `json:"X-Auth-Token"`
+	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
+}
+
+// ProjectAccountPutParams defines parameters for ProjectAccountPut.
+type ProjectAccountPutParams struct {
 	XAuthToken AuthHeader     `json:"X-Auth-Token"`
 	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
 }
@@ -723,8 +1358,23 @@ type BackupGetParams struct {
 // BackupGetParamsPaginationOrderDirection defines parameters for BackupGet.
 type BackupGetParamsPaginationOrderDirection string
 
+// BackupCopyGetParams defines parameters for BackupCopyGet.
+type BackupCopyGetParams struct {
+	XAuthToken AuthHeader     `json:"X-Auth-Token"`
+	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
+}
+
+// BackupCopyPostParams defines parameters for BackupCopyPost.
+type BackupCopyPostParams struct {
+	XAuthToken AuthHeader     `json:"X-Auth-Token"`
+	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
+}
+
 // BackupRestorePutJSONBody defines parameters for BackupRestorePut.
-type BackupRestorePutJSONBody = interface{}
+type BackupRestorePutJSONBody struct {
+	Database *BackupDatabaseRestoreRequest `json:"database,omitempty"`
+	Disk     *BackupDiskRestoreRequest     `json:"disk,omitempty"`
+}
 
 // BackupRestorePutParams defines parameters for BackupRestorePut.
 type BackupRestorePutParams struct {
@@ -760,6 +1410,14 @@ type ConnectionPostParams struct {
 	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
 }
 
+// ConnectionKeylessGetParams defines parameters for ConnectionKeylessGet.
+type ConnectionKeylessGetParams struct {
+	// ProviderKind Provider of the connection, for example aws
+	ProviderKind string         `form:"provider_kind" json:"provider_kind"`
+	XAuthToken   AuthHeader     `json:"X-Auth-Token"`
+	XRequestID   *TracingHeader `json:"X-Request-ID,omitempty"`
+}
+
 // ConnectionDeleteParams defines parameters for ConnectionDelete.
 type ConnectionDeleteParams struct {
 	XAuthToken AuthHeader     `json:"X-Auth-Token"`
@@ -778,21 +1436,21 @@ type ConnectionCheckParams struct {
 	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
 }
 
-// ProjectInvitePutParams defines parameters for ProjectInvitePut.
-type ProjectInvitePutParams struct {
+// ProjectInvitePostParams defines parameters for ProjectInvitePost.
+type ProjectInvitePostParams struct {
 	XAuthToken AuthHeader     `json:"X-Auth-Token"`
 	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
 }
 
-// ProjectPermissionsGetParams defines parameters for ProjectPermissionsGet.
-type ProjectPermissionsGetParams struct {
+// NotificationGetParams defines parameters for NotificationGet.
+type NotificationGetParams struct {
 	Pagination *Pagination    `form:"pagination,omitempty" json:"pagination,omitempty"`
 	XAuthToken AuthHeader     `json:"X-Auth-Token"`
 	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
 }
 
-// ProjectPermissionsGetParamsPaginationOrderDirection defines parameters for ProjectPermissionsGet.
-type ProjectPermissionsGetParamsPaginationOrderDirection string
+// NotificationGetParamsPaginationOrderDirection defines parameters for NotificationGet.
+type NotificationGetParamsPaginationOrderDirection string
 
 // ResourceGetParams defines parameters for ResourceGet.
 type ResourceGetParams struct {
@@ -800,16 +1458,41 @@ type ResourceGetParams struct {
 	ProviderKind *[]string             `form:"provider_kind,omitempty" json:"provider_kind,omitempty"`
 	ConnectionId *[]openapi_types.UUID `form:"connection_id,omitempty" json:"connection_id,omitempty"`
 	ResourceType *[]string             `form:"resource_type,omitempty" json:"resource_type,omitempty"`
-	Region       *[]string             `form:"region,omitempty" json:"region,omitempty"`
+
+	// Region Normalized catalog region names (for example europe-west).
+	Region *[]string `form:"region,omitempty" json:"region,omitempty"`
+
+	// ProviderRegion Exact provider-native regions or zones (for example eu-west-1), distinct from normalized catalog region. Repeat the parameter to match any supplied value (OR); other filters combine with AND. Values are case-sensitive and are not normalized. An empty item matches only an empty stored value; omitted or empty lists impose no restriction.
+	ProviderRegion *[]string `form:"provider_region,omitempty" json:"provider_region,omitempty"`
 
 	// Tags "key:value" pairs (e.g. "env:production"). A bare key with no ":value" matches any resource carrying that key, regardless of value. Multiple entries must all match (AND).
-	Tags       *[]string      `form:"tags,omitempty" json:"tags,omitempty"`
-	XAuthToken AuthHeader     `json:"X-Auth-Token"`
-	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
+	Tags *[]string `form:"tags,omitempty" json:"tags,omitempty"`
+
+	// HasBackupByScheduleId Schedule IDs. Returns only resources that at least one of these schedules has already produced a backup for (any backup status). This reflects backup history, not schedule coverage: a resource matched by a schedule's selector but not yet backed up by it is not returned.
+	HasBackupByScheduleId *[]openapi_types.UUID `form:"has_backup_by_schedule_id,omitempty" json:"has_backup_by_schedule_id,omitempty"`
+
+	// Status Status filter; omitted returns resources of every status.
+	Status     *[]ResourceStatus `form:"status,omitempty" json:"status,omitempty"`
+	XAuthToken AuthHeader        `json:"X-Auth-Token"`
+	XRequestID *TracingHeader    `json:"X-Request-ID,omitempty"`
 }
 
 // ResourceGetParamsPaginationOrderDirection defines parameters for ResourceGet.
 type ResourceGetParamsPaginationOrderDirection string
+
+// RestoreGetParams defines parameters for RestoreGet.
+type RestoreGetParams struct {
+	Pagination         *Pagination            `form:"pagination,omitempty" json:"pagination,omitempty"`
+	BackupId           *[]openapi_types.UUID  `form:"backup_id,omitempty" json:"backup_id,omitempty"`
+	RestoredResourceId *[]openapi_types.UUID  `form:"restored_resource_id,omitempty" json:"restored_resource_id,omitempty"`
+	OriginalResourceId *[]openapi_types.UUID  `form:"original_resource_id,omitempty" json:"original_resource_id,omitempty"`
+	Status             *[]BackupRestoreStatus `form:"status,omitempty" json:"status,omitempty"`
+	XAuthToken         AuthHeader             `json:"X-Auth-Token"`
+	XRequestID         *TracingHeader         `json:"X-Request-ID,omitempty"`
+}
+
+// RestoreGetParamsPaginationOrderDirection defines parameters for RestoreGet.
+type RestoreGetParamsPaginationOrderDirection string
 
 // ScheduleGetParams defines parameters for ScheduleGet.
 type ScheduleGetParams struct {
@@ -881,8 +1564,14 @@ type ProjectPostJSONRequestBody = ProjectInput
 // ProjectPutJSONRequestBody defines body for ProjectPut for application/json ContentType.
 type ProjectPutJSONRequestBody = ProjectInput
 
+// ProjectAccountPutJSONRequestBody defines body for ProjectAccountPut for application/json ContentType.
+type ProjectAccountPutJSONRequestBody = ProjectAccountPermissionsInput
+
+// BackupCopyPostJSONRequestBody defines body for BackupCopyPost for application/json ContentType.
+type BackupCopyPostJSONRequestBody = BackupCopyInput
+
 // BackupRestorePutJSONRequestBody defines body for BackupRestorePut for application/json ContentType.
-type BackupRestorePutJSONRequestBody = BackupRestorePutJSONBody
+type BackupRestorePutJSONRequestBody BackupRestorePutJSONBody
 
 // ConnectionPostJSONRequestBody defines body for ConnectionPost for application/json ContentType.
 type ConnectionPostJSONRequestBody = ConnectionCreateInput
@@ -890,8 +1579,8 @@ type ConnectionPostJSONRequestBody = ConnectionCreateInput
 // ConnectionPutJSONRequestBody defines body for ConnectionPut for application/json ContentType.
 type ConnectionPutJSONRequestBody = ConnectionUpdateInput
 
-// ProjectInvitePutJSONRequestBody defines body for ProjectInvitePut for application/json ContentType.
-type ProjectInvitePutJSONRequestBody = ProjectInviteInput
+// ProjectInvitePostJSONRequestBody defines body for ProjectInvitePost for application/json ContentType.
+type ProjectInvitePostJSONRequestBody = ProjectInviteInput
 
 // SchedulePostJSONRequestBody defines body for SchedulePost for application/json ContentType.
 type SchedulePostJSONRequestBody = ScheduleInput
@@ -954,6 +1643,32 @@ func (t *AccessData) MergeAccessData1(v AccessData1) error {
 	return err
 }
 
+// AsAccessData2 returns the union data inside the AccessData as a AccessData2
+func (t AccessData) AsAccessData2() (AccessData2, error) {
+	var body AccessData2
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromAccessData2 overwrites any union data inside the AccessData as the provided AccessData2
+func (t *AccessData) FromAccessData2(v AccessData2) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeAccessData2 performs a merge with any union data inside the AccessData, using the provided AccessData2
+func (t *AccessData) MergeAccessData2(v AccessData2) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 func (t AccessData) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
@@ -964,22 +1679,22 @@ func (t *AccessData) UnmarshalJSON(b []byte) error {
 	return err
 }
 
-// AsScheduleSelectorTag returns the union data inside the ScheduleSelector as a ScheduleSelectorTag
-func (t ScheduleSelector) AsScheduleSelectorTag() (ScheduleSelectorTag, error) {
-	var body ScheduleSelectorTag
+// AsResourceDetailsComputeInstance returns the union data inside the Resource_ResourceDetails as a ResourceDetailsComputeInstance
+func (t Resource_ResourceDetails) AsResourceDetailsComputeInstance() (ResourceDetailsComputeInstance, error) {
+	var body ResourceDetailsComputeInstance
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromScheduleSelectorTag overwrites any union data inside the ScheduleSelector as the provided ScheduleSelectorTag
-func (t *ScheduleSelector) FromScheduleSelectorTag(v ScheduleSelectorTag) error {
+// FromResourceDetailsComputeInstance overwrites any union data inside the Resource_ResourceDetails as the provided ResourceDetailsComputeInstance
+func (t *Resource_ResourceDetails) FromResourceDetailsComputeInstance(v ResourceDetailsComputeInstance) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeScheduleSelectorTag performs a merge with any union data inside the ScheduleSelector, using the provided ScheduleSelectorTag
-func (t *ScheduleSelector) MergeScheduleSelectorTag(v ScheduleSelectorTag) error {
+// MergeResourceDetailsComputeInstance performs a merge with any union data inside the Resource_ResourceDetails, using the provided ResourceDetailsComputeInstance
+func (t *Resource_ResourceDetails) MergeResourceDetailsComputeInstance(v ResourceDetailsComputeInstance) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -990,22 +1705,22 @@ func (t *ScheduleSelector) MergeScheduleSelectorTag(v ScheduleSelectorTag) error
 	return err
 }
 
-// AsScheduleSelectorResourceId returns the union data inside the ScheduleSelector as a ScheduleSelectorResourceId
-func (t ScheduleSelector) AsScheduleSelectorResourceId() (ScheduleSelectorResourceId, error) {
-	var body ScheduleSelectorResourceId
+// AsResourceDetailsDatabase returns the union data inside the Resource_ResourceDetails as a ResourceDetailsDatabase
+func (t Resource_ResourceDetails) AsResourceDetailsDatabase() (ResourceDetailsDatabase, error) {
+	var body ResourceDetailsDatabase
 	err := json.Unmarshal(t.union, &body)
 	return body, err
 }
 
-// FromScheduleSelectorResourceId overwrites any union data inside the ScheduleSelector as the provided ScheduleSelectorResourceId
-func (t *ScheduleSelector) FromScheduleSelectorResourceId(v ScheduleSelectorResourceId) error {
+// FromResourceDetailsDatabase overwrites any union data inside the Resource_ResourceDetails as the provided ResourceDetailsDatabase
+func (t *Resource_ResourceDetails) FromResourceDetailsDatabase(v ResourceDetailsDatabase) error {
 	b, err := json.Marshal(v)
 	t.union = b
 	return err
 }
 
-// MergeScheduleSelectorResourceId performs a merge with any union data inside the ScheduleSelector, using the provided ScheduleSelectorResourceId
-func (t *ScheduleSelector) MergeScheduleSelectorResourceId(v ScheduleSelectorResourceId) error {
+// MergeResourceDetailsDatabase performs a merge with any union data inside the Resource_ResourceDetails, using the provided ResourceDetailsDatabase
+func (t *Resource_ResourceDetails) MergeResourceDetailsDatabase(v ResourceDetailsDatabase) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -1016,12 +1731,64 @@ func (t *ScheduleSelector) MergeScheduleSelectorResourceId(v ScheduleSelectorRes
 	return err
 }
 
-func (t ScheduleSelector) MarshalJSON() ([]byte, error) {
+// AsResourceDetailsDisk returns the union data inside the Resource_ResourceDetails as a ResourceDetailsDisk
+func (t Resource_ResourceDetails) AsResourceDetailsDisk() (ResourceDetailsDisk, error) {
+	var body ResourceDetailsDisk
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResourceDetailsDisk overwrites any union data inside the Resource_ResourceDetails as the provided ResourceDetailsDisk
+func (t *Resource_ResourceDetails) FromResourceDetailsDisk(v ResourceDetailsDisk) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResourceDetailsDisk performs a merge with any union data inside the Resource_ResourceDetails, using the provided ResourceDetailsDisk
+func (t *Resource_ResourceDetails) MergeResourceDetailsDisk(v ResourceDetailsDisk) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsResourceDetailsBucket returns the union data inside the Resource_ResourceDetails as a ResourceDetailsBucket
+func (t Resource_ResourceDetails) AsResourceDetailsBucket() (ResourceDetailsBucket, error) {
+	var body ResourceDetailsBucket
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromResourceDetailsBucket overwrites any union data inside the Resource_ResourceDetails as the provided ResourceDetailsBucket
+func (t *Resource_ResourceDetails) FromResourceDetailsBucket(v ResourceDetailsBucket) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeResourceDetailsBucket performs a merge with any union data inside the Resource_ResourceDetails, using the provided ResourceDetailsBucket
+func (t *Resource_ResourceDetails) MergeResourceDetailsBucket(v ResourceDetailsBucket) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t Resource_ResourceDetails) MarshalJSON() ([]byte, error) {
 	b, err := t.union.MarshalJSON()
 	return b, err
 }
 
-func (t *ScheduleSelector) UnmarshalJSON(b []byte) error {
+func (t *Resource_ResourceDetails) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -1128,6 +1895,9 @@ type ClientInterface interface {
 	// AccountTokensDelete request
 	AccountTokensDelete(ctx context.Context, accountId AccountId, tokenId TokenId, params *AccountTokensDeleteParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ActivityLogGet request
+	ActivityLogGet(ctx context.Context, params *ActivityLogGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CommonExternalTypes request
 	CommonExternalTypes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1153,11 +1923,24 @@ type ClientInterface interface {
 
 	ProjectPut(ctx context.Context, projectSlug ProjectSlug, params *ProjectPutParams, body ProjectPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ProjectAccountPutWithBody request with any body
+	ProjectAccountPutWithBody(ctx context.Context, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ProjectAccountPut(ctx context.Context, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, body ProjectAccountPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ProjectAccountsGet request
 	ProjectAccountsGet(ctx context.Context, projectSlug ProjectSlug, params *ProjectAccountsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// BackupGet request
 	BackupGet(ctx context.Context, projectSlug ProjectSlug, params *BackupGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BackupCopyGet request
+	BackupCopyGet(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BackupCopyPostWithBody request with any body
+	BackupCopyPostWithBody(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	BackupCopyPost(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, body BackupCopyPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// BackupRestorePutWithBody request with any body
 	BackupRestorePutWithBody(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupRestorePutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1175,6 +1958,9 @@ type ClientInterface interface {
 
 	ConnectionPost(ctx context.Context, projectSlug ProjectSlug, params *ConnectionPostParams, body ConnectionPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ConnectionKeylessGet request
+	ConnectionKeylessGet(ctx context.Context, projectSlug ProjectSlug, params *ConnectionKeylessGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ConnectionDelete request
 	ConnectionDelete(ctx context.Context, projectSlug ProjectSlug, connectionId ConnectionId, params *ConnectionDeleteParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -1186,16 +1972,19 @@ type ClientInterface interface {
 	// ConnectionCheck request
 	ConnectionCheck(ctx context.Context, projectSlug ProjectSlug, connectionId ConnectionId, params *ConnectionCheckParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ProjectInvitePutWithBody request with any body
-	ProjectInvitePutWithBody(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// ProjectInvitePostWithBody request with any body
+	ProjectInvitePostWithBody(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	ProjectInvitePut(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePutParams, body ProjectInvitePutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ProjectInvitePost(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePostParams, body ProjectInvitePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ProjectPermissionsGet request
-	ProjectPermissionsGet(ctx context.Context, projectSlug ProjectSlug, params *ProjectPermissionsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// NotificationGet request
+	NotificationGet(ctx context.Context, projectSlug ProjectSlug, params *NotificationGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ResourceGet request
 	ResourceGet(ctx context.Context, projectSlug ProjectSlug, params *ResourceGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RestoreGet request
+	RestoreGet(ctx context.Context, projectSlug ProjectSlug, params *RestoreGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ScheduleGet request
 	ScheduleGet(ctx context.Context, projectSlug ProjectSlug, params *ScheduleGetParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1354,6 +2143,18 @@ func (c *Client) AccountTokensDelete(ctx context.Context, accountId AccountId, t
 	return c.Client.Do(req)
 }
 
+func (c *Client) ActivityLogGet(ctx context.Context, params *ActivityLogGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewActivityLogGetRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) CommonExternalTypes(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCommonExternalTypesRequest(c.Server)
 	if err != nil {
@@ -1462,6 +2263,30 @@ func (c *Client) ProjectPut(ctx context.Context, projectSlug ProjectSlug, params
 	return c.Client.Do(req)
 }
 
+func (c *Client) ProjectAccountPutWithBody(ctx context.Context, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProjectAccountPutRequestWithBody(c.Server, projectSlug, accountId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ProjectAccountPut(ctx context.Context, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, body ProjectAccountPutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProjectAccountPutRequest(c.Server, projectSlug, accountId, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ProjectAccountsGet(ctx context.Context, projectSlug ProjectSlug, params *ProjectAccountsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewProjectAccountsGetRequest(c.Server, projectSlug, params)
 	if err != nil {
@@ -1476,6 +2301,42 @@ func (c *Client) ProjectAccountsGet(ctx context.Context, projectSlug ProjectSlug
 
 func (c *Client) BackupGet(ctx context.Context, projectSlug ProjectSlug, params *BackupGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBackupGetRequest(c.Server, projectSlug, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BackupCopyGet(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBackupCopyGetRequest(c.Server, projectSlug, backupId, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BackupCopyPostWithBody(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBackupCopyPostRequestWithBody(c.Server, projectSlug, backupId, params, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BackupCopyPost(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, body BackupCopyPostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBackupCopyPostRequest(c.Server, projectSlug, backupId, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1558,6 +2419,18 @@ func (c *Client) ConnectionPost(ctx context.Context, projectSlug ProjectSlug, pa
 	return c.Client.Do(req)
 }
 
+func (c *Client) ConnectionKeylessGet(ctx context.Context, projectSlug ProjectSlug, params *ConnectionKeylessGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConnectionKeylessGetRequest(c.Server, projectSlug, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ConnectionDelete(ctx context.Context, projectSlug ProjectSlug, connectionId ConnectionId, params *ConnectionDeleteParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConnectionDeleteRequest(c.Server, projectSlug, connectionId, params)
 	if err != nil {
@@ -1606,8 +2479,8 @@ func (c *Client) ConnectionCheck(ctx context.Context, projectSlug ProjectSlug, c
 	return c.Client.Do(req)
 }
 
-func (c *Client) ProjectInvitePutWithBody(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewProjectInvitePutRequestWithBody(c.Server, projectSlug, params, contentType, body)
+func (c *Client) ProjectInvitePostWithBody(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProjectInvitePostRequestWithBody(c.Server, projectSlug, params, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1618,8 +2491,8 @@ func (c *Client) ProjectInvitePutWithBody(ctx context.Context, projectSlug Proje
 	return c.Client.Do(req)
 }
 
-func (c *Client) ProjectInvitePut(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePutParams, body ProjectInvitePutJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewProjectInvitePutRequest(c.Server, projectSlug, params, body)
+func (c *Client) ProjectInvitePost(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePostParams, body ProjectInvitePostJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewProjectInvitePostRequest(c.Server, projectSlug, params, body)
 	if err != nil {
 		return nil, err
 	}
@@ -1630,8 +2503,8 @@ func (c *Client) ProjectInvitePut(ctx context.Context, projectSlug ProjectSlug, 
 	return c.Client.Do(req)
 }
 
-func (c *Client) ProjectPermissionsGet(ctx context.Context, projectSlug ProjectSlug, params *ProjectPermissionsGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewProjectPermissionsGetRequest(c.Server, projectSlug, params)
+func (c *Client) NotificationGet(ctx context.Context, projectSlug ProjectSlug, params *NotificationGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNotificationGetRequest(c.Server, projectSlug, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1644,6 +2517,18 @@ func (c *Client) ProjectPermissionsGet(ctx context.Context, projectSlug ProjectS
 
 func (c *Client) ResourceGet(ctx context.Context, projectSlug ProjectSlug, params *ResourceGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResourceGetRequest(c.Server, projectSlug, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) RestoreGet(ctx context.Context, projectSlug ProjectSlug, params *RestoreGetParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRestoreGetRequest(c.Server, projectSlug, params)
 	if err != nil {
 		return nil, err
 	}
@@ -1787,6 +2672,22 @@ func NewAccountGetRequest(server string, params *AccountGetParams) (*http.Reques
 		if params.Pagination != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pagination", runtime.ParamLocationQuery, *params.Pagination); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "type", runtime.ParamLocationQuery, *params.Type); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -2250,6 +3151,191 @@ func NewAccountTokensDeleteRequest(server string, accountId AccountId, tokenId T
 	return req, nil
 }
 
+// NewActivityLogGetRequest generates requests for ActivityLogGet
+func NewActivityLogGetRequest(server string, params *ActivityLogGetParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/activity-log")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Pagination != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pagination", runtime.ParamLocationQuery, *params.Pagination); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.ProjectId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "project_id", runtime.ParamLocationQuery, *params.ProjectId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.AccountId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "account_id", runtime.ParamLocationQuery, *params.AccountId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.TokenId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "token_id", runtime.ParamLocationQuery, *params.TokenId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Action != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "action", runtime.ParamLocationQuery, *params.Action); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "kind", runtime.ParamLocationQuery, *params.Kind); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.OccurredFrom != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "occurredFrom", runtime.ParamLocationQuery, *params.OccurredFrom); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.OccurredTo != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "occurredTo", runtime.ParamLocationQuery, *params.OccurredTo); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "X-Auth-Token", runtime.ParamLocationHeader, params.XAuthToken)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Auth-Token", headerParam0)
+
+		if params.XRequestID != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithLocation("simple", false, "X-Request-ID", runtime.ParamLocationHeader, *params.XRequestID)
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewCommonExternalTypesRequest generates requests for CommonExternalTypes
 func NewCommonExternalTypesRequest(server string) (*http.Request, error) {
 	var err error
@@ -2597,6 +3683,84 @@ func NewProjectPutRequestWithBody(server string, projectSlug ProjectSlug, params
 	return req, nil
 }
 
+// NewProjectAccountPutRequest calls the generic ProjectAccountPut builder with application/json body
+func NewProjectAccountPutRequest(server string, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, body ProjectAccountPutJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewProjectAccountPutRequestWithBody(server, projectSlug, accountId, params, "application/json", bodyReader)
+}
+
+// NewProjectAccountPutRequestWithBody generates requests for ProjectAccountPut with any type of body
+func NewProjectAccountPutRequestWithBody(server string, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project_slug", runtime.ParamLocationPath, projectSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "account_id", runtime.ParamLocationPath, accountId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/project/%s/account/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "X-Auth-Token", runtime.ParamLocationHeader, params.XAuthToken)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Auth-Token", headerParam0)
+
+		if params.XRequestID != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithLocation("simple", false, "X-Request-ID", runtime.ParamLocationHeader, *params.XRequestID)
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewProjectAccountsGetRequest generates requests for ProjectAccountsGet
 func NewProjectAccountsGetRequest(server string, projectSlug ProjectSlug, params *ProjectAccountsGetParams) (*http.Request, error) {
 	var err error
@@ -2825,6 +3989,149 @@ func NewBackupGetRequest(server string, projectSlug ProjectSlug, params *BackupG
 	if err != nil {
 		return nil, err
 	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "X-Auth-Token", runtime.ParamLocationHeader, params.XAuthToken)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Auth-Token", headerParam0)
+
+		if params.XRequestID != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithLocation("simple", false, "X-Request-ID", runtime.ParamLocationHeader, *params.XRequestID)
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewBackupCopyGetRequest generates requests for BackupCopyGet
+func NewBackupCopyGetRequest(server string, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project_slug", runtime.ParamLocationPath, projectSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "backup_id", runtime.ParamLocationPath, backupId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/project/%s/backup/%s/copy", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "X-Auth-Token", runtime.ParamLocationHeader, params.XAuthToken)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Auth-Token", headerParam0)
+
+		if params.XRequestID != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithLocation("simple", false, "X-Request-ID", runtime.ParamLocationHeader, *params.XRequestID)
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewBackupCopyPostRequest calls the generic BackupCopyPost builder with application/json body
+func NewBackupCopyPostRequest(server string, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, body BackupCopyPostJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewBackupCopyPostRequestWithBody(server, projectSlug, backupId, params, "application/json", bodyReader)
+}
+
+// NewBackupCopyPostRequestWithBody generates requests for BackupCopyPost with any type of body
+func NewBackupCopyPostRequestWithBody(server string, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project_slug", runtime.ParamLocationPath, projectSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "backup_id", runtime.ParamLocationPath, backupId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/project/%s/backup/%s/copy", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	if params != nil {
 
@@ -3186,6 +4493,82 @@ func NewConnectionPostRequestWithBody(server string, projectSlug ProjectSlug, pa
 	return req, nil
 }
 
+// NewConnectionKeylessGetRequest generates requests for ConnectionKeylessGet
+func NewConnectionKeylessGetRequest(server string, projectSlug ProjectSlug, params *ConnectionKeylessGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project_slug", runtime.ParamLocationPath, projectSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/project/%s/connection/keyless", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "provider_kind", runtime.ParamLocationQuery, params.ProviderKind); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "X-Auth-Token", runtime.ParamLocationHeader, params.XAuthToken)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Auth-Token", headerParam0)
+
+		if params.XRequestID != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithLocation("simple", false, "X-Request-ID", runtime.ParamLocationHeader, *params.XRequestID)
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
 // NewConnectionDeleteRequest generates requests for ConnectionDelete
 func NewConnectionDeleteRequest(server string, projectSlug ProjectSlug, connectionId ConnectionId, params *ConnectionDeleteParams) (*http.Request, error) {
 	var err error
@@ -3394,19 +4777,19 @@ func NewConnectionCheckRequest(server string, projectSlug ProjectSlug, connectio
 	return req, nil
 }
 
-// NewProjectInvitePutRequest calls the generic ProjectInvitePut builder with application/json body
-func NewProjectInvitePutRequest(server string, projectSlug ProjectSlug, params *ProjectInvitePutParams, body ProjectInvitePutJSONRequestBody) (*http.Request, error) {
+// NewProjectInvitePostRequest calls the generic ProjectInvitePost builder with application/json body
+func NewProjectInvitePostRequest(server string, projectSlug ProjectSlug, params *ProjectInvitePostParams, body ProjectInvitePostJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
 	buf, err := json.Marshal(body)
 	if err != nil {
 		return nil, err
 	}
 	bodyReader = bytes.NewReader(buf)
-	return NewProjectInvitePutRequestWithBody(server, projectSlug, params, "application/json", bodyReader)
+	return NewProjectInvitePostRequestWithBody(server, projectSlug, params, "application/json", bodyReader)
 }
 
-// NewProjectInvitePutRequestWithBody generates requests for ProjectInvitePut with any type of body
-func NewProjectInvitePutRequestWithBody(server string, projectSlug ProjectSlug, params *ProjectInvitePutParams, contentType string, body io.Reader) (*http.Request, error) {
+// NewProjectInvitePostRequestWithBody generates requests for ProjectInvitePost with any type of body
+func NewProjectInvitePostRequestWithBody(server string, projectSlug ProjectSlug, params *ProjectInvitePostParams, contentType string, body io.Reader) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -3431,7 +4814,7 @@ func NewProjectInvitePutRequestWithBody(server string, projectSlug ProjectSlug, 
 		return nil, err
 	}
 
-	req, err := http.NewRequest("PUT", queryURL.String(), body)
+	req, err := http.NewRequest("POST", queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -3465,8 +4848,8 @@ func NewProjectInvitePutRequestWithBody(server string, projectSlug ProjectSlug, 
 	return req, nil
 }
 
-// NewProjectPermissionsGetRequest generates requests for ProjectPermissionsGet
-func NewProjectPermissionsGetRequest(server string, projectSlug ProjectSlug, params *ProjectPermissionsGetParams) (*http.Request, error) {
+// NewNotificationGetRequest generates requests for NotificationGet
+func NewNotificationGetRequest(server string, projectSlug ProjectSlug, params *NotificationGetParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -3481,7 +4864,7 @@ func NewProjectPermissionsGetRequest(server string, projectSlug ProjectSlug, par
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/project/%s/permissions", pathParam0)
+	operationPath := fmt.Sprintf("/project/%s/notification", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -3654,9 +5037,201 @@ func NewResourceGetRequest(server string, projectSlug ProjectSlug, params *Resou
 
 		}
 
+		if params.ProviderRegion != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "provider_region", runtime.ParamLocationQuery, *params.ProviderRegion); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
 		if params.Tags != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "tags", runtime.ParamLocationQuery, *params.Tags); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.HasBackupByScheduleId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "has_backup_by_schedule_id", runtime.ParamLocationQuery, *params.HasBackupByScheduleId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "status", runtime.ParamLocationQuery, *params.Status); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "X-Auth-Token", runtime.ParamLocationHeader, params.XAuthToken)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Auth-Token", headerParam0)
+
+		if params.XRequestID != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithLocation("simple", false, "X-Request-ID", runtime.ParamLocationHeader, *params.XRequestID)
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewRestoreGetRequest generates requests for RestoreGet
+func NewRestoreGetRequest(server string, projectSlug ProjectSlug, params *RestoreGetParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "project_slug", runtime.ParamLocationPath, projectSlug)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/project/%s/restore", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Pagination != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "pagination", runtime.ParamLocationQuery, *params.Pagination); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.BackupId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "backup_id", runtime.ParamLocationQuery, *params.BackupId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.RestoredResourceId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "restored_resource_id", runtime.ParamLocationQuery, *params.RestoredResourceId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.OriginalResourceId != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "original_resource_id", runtime.ParamLocationQuery, *params.OriginalResourceId); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Status != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "status", runtime.ParamLocationQuery, *params.Status); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -4252,6 +5827,9 @@ type ClientWithResponsesInterface interface {
 	// AccountTokensDeleteWithResponse request
 	AccountTokensDeleteWithResponse(ctx context.Context, accountId AccountId, tokenId TokenId, params *AccountTokensDeleteParams, reqEditors ...RequestEditorFn) (*AccountTokensDeleteResp, error)
 
+	// ActivityLogGetWithResponse request
+	ActivityLogGetWithResponse(ctx context.Context, params *ActivityLogGetParams, reqEditors ...RequestEditorFn) (*ActivityLogGetResp, error)
+
 	// CommonExternalTypesWithResponse request
 	CommonExternalTypesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CommonExternalTypesResp, error)
 
@@ -4277,11 +5855,24 @@ type ClientWithResponsesInterface interface {
 
 	ProjectPutWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectPutParams, body ProjectPutJSONRequestBody, reqEditors ...RequestEditorFn) (*ProjectPutResp, error)
 
+	// ProjectAccountPutWithBodyWithResponse request with any body
+	ProjectAccountPutWithBodyWithResponse(ctx context.Context, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProjectAccountPutResp, error)
+
+	ProjectAccountPutWithResponse(ctx context.Context, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, body ProjectAccountPutJSONRequestBody, reqEditors ...RequestEditorFn) (*ProjectAccountPutResp, error)
+
 	// ProjectAccountsGetWithResponse request
 	ProjectAccountsGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectAccountsGetParams, reqEditors ...RequestEditorFn) (*ProjectAccountsGetResp, error)
 
 	// BackupGetWithResponse request
 	BackupGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *BackupGetParams, reqEditors ...RequestEditorFn) (*BackupGetResp, error)
+
+	// BackupCopyGetWithResponse request
+	BackupCopyGetWithResponse(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyGetParams, reqEditors ...RequestEditorFn) (*BackupCopyGetResp, error)
+
+	// BackupCopyPostWithBodyWithResponse request with any body
+	BackupCopyPostWithBodyWithResponse(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BackupCopyPostResp, error)
+
+	BackupCopyPostWithResponse(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, body BackupCopyPostJSONRequestBody, reqEditors ...RequestEditorFn) (*BackupCopyPostResp, error)
 
 	// BackupRestorePutWithBodyWithResponse request with any body
 	BackupRestorePutWithBodyWithResponse(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupRestorePutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BackupRestorePutResp, error)
@@ -4299,6 +5890,9 @@ type ClientWithResponsesInterface interface {
 
 	ConnectionPostWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ConnectionPostParams, body ConnectionPostJSONRequestBody, reqEditors ...RequestEditorFn) (*ConnectionPostResp, error)
 
+	// ConnectionKeylessGetWithResponse request
+	ConnectionKeylessGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ConnectionKeylessGetParams, reqEditors ...RequestEditorFn) (*ConnectionKeylessGetResp, error)
+
 	// ConnectionDeleteWithResponse request
 	ConnectionDeleteWithResponse(ctx context.Context, projectSlug ProjectSlug, connectionId ConnectionId, params *ConnectionDeleteParams, reqEditors ...RequestEditorFn) (*ConnectionDeleteResp, error)
 
@@ -4310,16 +5904,19 @@ type ClientWithResponsesInterface interface {
 	// ConnectionCheckWithResponse request
 	ConnectionCheckWithResponse(ctx context.Context, projectSlug ProjectSlug, connectionId ConnectionId, params *ConnectionCheckParams, reqEditors ...RequestEditorFn) (*ConnectionCheckResp, error)
 
-	// ProjectInvitePutWithBodyWithResponse request with any body
-	ProjectInvitePutWithBodyWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProjectInvitePutResp, error)
+	// ProjectInvitePostWithBodyWithResponse request with any body
+	ProjectInvitePostWithBodyWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProjectInvitePostResp, error)
 
-	ProjectInvitePutWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePutParams, body ProjectInvitePutJSONRequestBody, reqEditors ...RequestEditorFn) (*ProjectInvitePutResp, error)
+	ProjectInvitePostWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePostParams, body ProjectInvitePostJSONRequestBody, reqEditors ...RequestEditorFn) (*ProjectInvitePostResp, error)
 
-	// ProjectPermissionsGetWithResponse request
-	ProjectPermissionsGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectPermissionsGetParams, reqEditors ...RequestEditorFn) (*ProjectPermissionsGetResp, error)
+	// NotificationGetWithResponse request
+	NotificationGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *NotificationGetParams, reqEditors ...RequestEditorFn) (*NotificationGetResp, error)
 
 	// ResourceGetWithResponse request
 	ResourceGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ResourceGetParams, reqEditors ...RequestEditorFn) (*ResourceGetResp, error)
+
+	// RestoreGetWithResponse request
+	RestoreGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *RestoreGetParams, reqEditors ...RequestEditorFn) (*RestoreGetResp, error)
 
 	// ScheduleGetWithResponse request
 	ScheduleGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ScheduleGetParams, reqEditors ...RequestEditorFn) (*ScheduleGetResp, error)
@@ -4350,6 +5947,7 @@ type AccountGetResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *AccountPermissionsResponse
+	JSON400      *N400BadRequest
 	JSON401      *N401Unauthorized
 	JSON409      *N409Conflict
 	JSON500      *N500InternalServerError
@@ -4401,7 +5999,7 @@ func (r AccountPostResp) StatusCode() int {
 type AccountPutObtainResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON202      *AccountResponse
+	JSON202      *AccountPermissionResponse
 	JSON400      *N400BadRequest
 	JSON401      *N401Unauthorized
 	JSON403      *N403Forbidden
@@ -4483,6 +6081,7 @@ type AccountTokensPostResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON201      *TokenResponse
+	JSON400      *N400BadRequest
 	JSON401      *N401Unauthorized
 	JSON403      *N403Forbidden
 	JSON500      *N500InternalServerError
@@ -4523,6 +6122,32 @@ func (r AccountTokensDeleteResp) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AccountTokensDeleteResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ActivityLogGetResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *ActivityLogsResponse
+	JSON400      *N400BadRequest
+	JSON401      *N401Unauthorized
+	JSON403      *N403Forbidden
+	JSON500      *N500InternalServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ActivityLogGetResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ActivityLogGetResp) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -4626,6 +6251,7 @@ type ProjectPostResp struct {
 	JSON400      *N400BadRequest
 	JSON401      *N401Unauthorized
 	JSON403      *N403Forbidden
+	JSON409      *N409Conflict
 	JSON500      *N500InternalServerError
 }
 
@@ -4679,6 +6305,7 @@ type ProjectPutResp struct {
 	JSON400      *N400BadRequest
 	JSON401      *N401Unauthorized
 	JSON403      *N403Forbidden
+	JSON409      *N409Conflict
 	JSON500      *N500InternalServerError
 }
 
@@ -4692,6 +6319,34 @@ func (r ProjectPutResp) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ProjectPutResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ProjectAccountPutResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *AccountPermission
+	JSON400      *N400BadRequest
+	JSON401      *N401Unauthorized
+	JSON403      *N403Forbidden
+	JSON404      *N404NotFound
+	JSON409      *Error
+	JSON500      *N500InternalServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ProjectAccountPutResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ProjectAccountPutResp) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -4744,6 +6399,59 @@ func (r BackupGetResp) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r BackupGetResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type BackupCopyGetResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *BackupCopyListResponse
+	JSON401      *N401Unauthorized
+	JSON403      *N403Forbidden
+	JSON404      *N404NotFound
+	JSON500      *N500InternalServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r BackupCopyGetResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BackupCopyGetResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type BackupCopyPostResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON202      *BackupCopyResponse
+	JSON400      *N400BadRequest
+	JSON401      *N401Unauthorized
+	JSON403      *N403Forbidden
+	JSON404      *N404NotFound
+	JSON500      *N500InternalServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r BackupCopyPostResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BackupCopyPostResp) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -4856,6 +6564,33 @@ func (r ConnectionPostResp) StatusCode() int {
 	return 0
 }
 
+type ConnectionKeylessGetResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *ConnectionKeylessSetupResponse
+	JSON400      *N400BadRequest
+	JSON401      *N401Unauthorized
+	JSON403      *N403Forbidden
+	JSON404      *N404NotFound
+	JSON500      *N500InternalServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r ConnectionKeylessGetResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConnectionKeylessGetResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ConnectionDeleteResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -4912,11 +6647,13 @@ func (r ConnectionPutResp) StatusCode() int {
 type ConnectionCheckResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	JSON200      *ConnectionCheckReportResponse
 	JSON400      *N400BadRequest
 	JSON401      *N401Unauthorized
 	JSON403      *N403Forbidden
 	JSON404      *N404NotFound
 	JSON500      *N500InternalServerError
+	JSON503      *N503ServiceUnavailable
 }
 
 // Status returns HTTPResponse.Status
@@ -4935,19 +6672,20 @@ func (r ConnectionCheckResp) StatusCode() int {
 	return 0
 }
 
-type ProjectInvitePutResp struct {
+type ProjectInvitePostResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON201      *AccountPermissionsResponse
+	JSON201      *AccountPermissionResponse
 	JSON400      *N400BadRequest
 	JSON401      *N401Unauthorized
 	JSON403      *N403Forbidden
 	JSON404      *N404NotFound
+	JSON409      *Error
 	JSON500      *N500InternalServerError
 }
 
 // Status returns HTTPResponse.Status
-func (r ProjectInvitePutResp) Status() string {
+func (r ProjectInvitePostResp) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -4955,17 +6693,17 @@ func (r ProjectInvitePutResp) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r ProjectInvitePutResp) StatusCode() int {
+func (r ProjectInvitePostResp) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
 	return 0
 }
 
-type ProjectPermissionsGetResp struct {
+type NotificationGetResp struct {
 	Body         []byte
 	HTTPResponse *http.Response
-	JSON200      *AccountPermissionsResponse
+	JSON200      *NotificationResponse
 	JSON400      *N400BadRequest
 	JSON401      *N401Unauthorized
 	JSON403      *N403Forbidden
@@ -4973,7 +6711,7 @@ type ProjectPermissionsGetResp struct {
 }
 
 // Status returns HTTPResponse.Status
-func (r ProjectPermissionsGetResp) Status() string {
+func (r NotificationGetResp) Status() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Status
 	}
@@ -4981,7 +6719,7 @@ func (r ProjectPermissionsGetResp) Status() string {
 }
 
 // StatusCode returns HTTPResponse.StatusCode
-func (r ProjectPermissionsGetResp) StatusCode() int {
+func (r NotificationGetResp) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -5009,6 +6747,32 @@ func (r ResourceGetResp) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ResourceGetResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type RestoreGetResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *BackupRestoreListResponse
+	JSON400      *N400BadRequest
+	JSON401      *N401Unauthorized
+	JSON403      *N403Forbidden
+	JSON500      *N500InternalServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r RestoreGetResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RestoreGetResp) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -5076,6 +6840,7 @@ type ScheduleDeleteResp struct {
 	JSON401      *N401Unauthorized
 	JSON403      *N403Forbidden
 	JSON404      *N404NotFound
+	JSON409      *N409Conflict
 	JSON500      *N500InternalServerError
 }
 
@@ -5103,6 +6868,7 @@ type SchedulePutResp struct {
 	JSON401      *N401Unauthorized
 	JSON403      *N403Forbidden
 	JSON404      *N404NotFound
+	JSON409      *N409Conflict
 	JSON500      *N500InternalServerError
 }
 
@@ -5270,6 +7036,15 @@ func (c *ClientWithResponses) AccountTokensDeleteWithResponse(ctx context.Contex
 	return ParseAccountTokensDeleteResp(rsp)
 }
 
+// ActivityLogGetWithResponse request returning *ActivityLogGetResp
+func (c *ClientWithResponses) ActivityLogGetWithResponse(ctx context.Context, params *ActivityLogGetParams, reqEditors ...RequestEditorFn) (*ActivityLogGetResp, error) {
+	rsp, err := c.ActivityLogGet(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseActivityLogGetResp(rsp)
+}
+
 // CommonExternalTypesWithResponse request returning *CommonExternalTypesResp
 func (c *ClientWithResponses) CommonExternalTypesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*CommonExternalTypesResp, error) {
 	rsp, err := c.CommonExternalTypes(ctx, reqEditors...)
@@ -5349,6 +7124,23 @@ func (c *ClientWithResponses) ProjectPutWithResponse(ctx context.Context, projec
 	return ParseProjectPutResp(rsp)
 }
 
+// ProjectAccountPutWithBodyWithResponse request with arbitrary body returning *ProjectAccountPutResp
+func (c *ClientWithResponses) ProjectAccountPutWithBodyWithResponse(ctx context.Context, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProjectAccountPutResp, error) {
+	rsp, err := c.ProjectAccountPutWithBody(ctx, projectSlug, accountId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProjectAccountPutResp(rsp)
+}
+
+func (c *ClientWithResponses) ProjectAccountPutWithResponse(ctx context.Context, projectSlug ProjectSlug, accountId AccountId, params *ProjectAccountPutParams, body ProjectAccountPutJSONRequestBody, reqEditors ...RequestEditorFn) (*ProjectAccountPutResp, error) {
+	rsp, err := c.ProjectAccountPut(ctx, projectSlug, accountId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseProjectAccountPutResp(rsp)
+}
+
 // ProjectAccountsGetWithResponse request returning *ProjectAccountsGetResp
 func (c *ClientWithResponses) ProjectAccountsGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectAccountsGetParams, reqEditors ...RequestEditorFn) (*ProjectAccountsGetResp, error) {
 	rsp, err := c.ProjectAccountsGet(ctx, projectSlug, params, reqEditors...)
@@ -5365,6 +7157,32 @@ func (c *ClientWithResponses) BackupGetWithResponse(ctx context.Context, project
 		return nil, err
 	}
 	return ParseBackupGetResp(rsp)
+}
+
+// BackupCopyGetWithResponse request returning *BackupCopyGetResp
+func (c *ClientWithResponses) BackupCopyGetWithResponse(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyGetParams, reqEditors ...RequestEditorFn) (*BackupCopyGetResp, error) {
+	rsp, err := c.BackupCopyGet(ctx, projectSlug, backupId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBackupCopyGetResp(rsp)
+}
+
+// BackupCopyPostWithBodyWithResponse request with arbitrary body returning *BackupCopyPostResp
+func (c *ClientWithResponses) BackupCopyPostWithBodyWithResponse(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*BackupCopyPostResp, error) {
+	rsp, err := c.BackupCopyPostWithBody(ctx, projectSlug, backupId, params, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBackupCopyPostResp(rsp)
+}
+
+func (c *ClientWithResponses) BackupCopyPostWithResponse(ctx context.Context, projectSlug ProjectSlug, backupId BackupId, params *BackupCopyPostParams, body BackupCopyPostJSONRequestBody, reqEditors ...RequestEditorFn) (*BackupCopyPostResp, error) {
+	rsp, err := c.BackupCopyPost(ctx, projectSlug, backupId, params, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBackupCopyPostResp(rsp)
 }
 
 // BackupRestorePutWithBodyWithResponse request with arbitrary body returning *BackupRestorePutResp
@@ -5419,6 +7237,15 @@ func (c *ClientWithResponses) ConnectionPostWithResponse(ctx context.Context, pr
 	return ParseConnectionPostResp(rsp)
 }
 
+// ConnectionKeylessGetWithResponse request returning *ConnectionKeylessGetResp
+func (c *ClientWithResponses) ConnectionKeylessGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ConnectionKeylessGetParams, reqEditors ...RequestEditorFn) (*ConnectionKeylessGetResp, error) {
+	rsp, err := c.ConnectionKeylessGet(ctx, projectSlug, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConnectionKeylessGetResp(rsp)
+}
+
 // ConnectionDeleteWithResponse request returning *ConnectionDeleteResp
 func (c *ClientWithResponses) ConnectionDeleteWithResponse(ctx context.Context, projectSlug ProjectSlug, connectionId ConnectionId, params *ConnectionDeleteParams, reqEditors ...RequestEditorFn) (*ConnectionDeleteResp, error) {
 	rsp, err := c.ConnectionDelete(ctx, projectSlug, connectionId, params, reqEditors...)
@@ -5454,30 +7281,30 @@ func (c *ClientWithResponses) ConnectionCheckWithResponse(ctx context.Context, p
 	return ParseConnectionCheckResp(rsp)
 }
 
-// ProjectInvitePutWithBodyWithResponse request with arbitrary body returning *ProjectInvitePutResp
-func (c *ClientWithResponses) ProjectInvitePutWithBodyWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProjectInvitePutResp, error) {
-	rsp, err := c.ProjectInvitePutWithBody(ctx, projectSlug, params, contentType, body, reqEditors...)
+// ProjectInvitePostWithBodyWithResponse request with arbitrary body returning *ProjectInvitePostResp
+func (c *ClientWithResponses) ProjectInvitePostWithBodyWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePostParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ProjectInvitePostResp, error) {
+	rsp, err := c.ProjectInvitePostWithBody(ctx, projectSlug, params, contentType, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseProjectInvitePutResp(rsp)
+	return ParseProjectInvitePostResp(rsp)
 }
 
-func (c *ClientWithResponses) ProjectInvitePutWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePutParams, body ProjectInvitePutJSONRequestBody, reqEditors ...RequestEditorFn) (*ProjectInvitePutResp, error) {
-	rsp, err := c.ProjectInvitePut(ctx, projectSlug, params, body, reqEditors...)
+func (c *ClientWithResponses) ProjectInvitePostWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectInvitePostParams, body ProjectInvitePostJSONRequestBody, reqEditors ...RequestEditorFn) (*ProjectInvitePostResp, error) {
+	rsp, err := c.ProjectInvitePost(ctx, projectSlug, params, body, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseProjectInvitePutResp(rsp)
+	return ParseProjectInvitePostResp(rsp)
 }
 
-// ProjectPermissionsGetWithResponse request returning *ProjectPermissionsGetResp
-func (c *ClientWithResponses) ProjectPermissionsGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *ProjectPermissionsGetParams, reqEditors ...RequestEditorFn) (*ProjectPermissionsGetResp, error) {
-	rsp, err := c.ProjectPermissionsGet(ctx, projectSlug, params, reqEditors...)
+// NotificationGetWithResponse request returning *NotificationGetResp
+func (c *ClientWithResponses) NotificationGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *NotificationGetParams, reqEditors ...RequestEditorFn) (*NotificationGetResp, error) {
+	rsp, err := c.NotificationGet(ctx, projectSlug, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
-	return ParseProjectPermissionsGetResp(rsp)
+	return ParseNotificationGetResp(rsp)
 }
 
 // ResourceGetWithResponse request returning *ResourceGetResp
@@ -5487,6 +7314,15 @@ func (c *ClientWithResponses) ResourceGetWithResponse(ctx context.Context, proje
 		return nil, err
 	}
 	return ParseResourceGetResp(rsp)
+}
+
+// RestoreGetWithResponse request returning *RestoreGetResp
+func (c *ClientWithResponses) RestoreGetWithResponse(ctx context.Context, projectSlug ProjectSlug, params *RestoreGetParams, reqEditors ...RequestEditorFn) (*RestoreGetResp, error) {
+	rsp, err := c.RestoreGet(ctx, projectSlug, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRestoreGetResp(rsp)
 }
 
 // ScheduleGetWithResponse request returning *ScheduleGetResp
@@ -5587,6 +7423,13 @@ func ParseAccountGetResp(rsp *http.Response) (*AccountGetResp, error) {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest N401Unauthorized
@@ -5690,7 +7533,7 @@ func ParseAccountPutObtainResp(rsp *http.Response) (*AccountPutObtainResp, error
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
-		var dest AccountResponse
+		var dest AccountPermissionResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -5879,6 +7722,13 @@ func ParseAccountTokensPostResp(rsp *http.Response) (*AccountTokensPostResp, err
 		}
 		response.JSON201 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
 		var dest N401Unauthorized
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -5939,6 +7789,60 @@ func ParseAccountTokensDeleteResp(rsp *http.Response) (*AccountTokensDeleteResp,
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500InternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseActivityLogGetResp parses an HTTP response from a ActivityLogGetWithResponse call
+func ParseActivityLogGetResp(rsp *http.Response) (*ActivityLogGetResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ActivityLogGetResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ActivityLogsResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest N500InternalServerError
@@ -6112,6 +8016,13 @@ func ParseProjectPostResp(rsp *http.Response) (*ProjectPostResp, error) {
 		}
 		response.JSON403 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest N409Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest N500InternalServerError
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -6227,6 +8138,81 @@ func ParseProjectPutResp(rsp *http.Response) (*ProjectPutResp, error) {
 		}
 		response.JSON403 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest N409Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500InternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseProjectAccountPutResp parses an HTTP response from a ProjectAccountPutWithResponse call
+func ParseProjectAccountPutResp(rsp *http.Response) (*ProjectAccountPutResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ProjectAccountPutResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AccountPermission
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest N500InternalServerError
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -6334,6 +8320,121 @@ func ParseBackupGetResp(rsp *http.Response) (*BackupGetResp, error) {
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500InternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBackupCopyGetResp parses an HTTP response from a BackupCopyGetWithResponse call
+func ParseBackupCopyGetResp(rsp *http.Response) (*BackupCopyGetResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BackupCopyGetResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BackupCopyListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500InternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBackupCopyPostResp parses an HTTP response from a BackupCopyPostWithResponse call
+func ParseBackupCopyPostResp(rsp *http.Response) (*BackupCopyPostResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BackupCopyPostResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest BackupCopyResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest N500InternalServerError
@@ -6577,6 +8678,67 @@ func ParseConnectionPostResp(rsp *http.Response) (*ConnectionPostResp, error) {
 	return response, nil
 }
 
+// ParseConnectionKeylessGetResp parses an HTTP response from a ConnectionKeylessGetWithResponse call
+func ParseConnectionKeylessGetResp(rsp *http.Response) (*ConnectionKeylessGetResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConnectionKeylessGetResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ConnectionKeylessSetupResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest N404NotFound
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500InternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseConnectionDeleteResp parses an HTTP response from a ConnectionDeleteWithResponse call
 func ParseConnectionDeleteResp(rsp *http.Response) (*ConnectionDeleteResp, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -6706,6 +8868,13 @@ func ParseConnectionCheckResp(rsp *http.Response) (*ConnectionCheckResp, error) 
 	}
 
 	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ConnectionCheckReportResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
 		var dest N400BadRequest
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -6741,27 +8910,34 @@ func ParseConnectionCheckResp(rsp *http.Response) (*ConnectionCheckResp, error) 
 		}
 		response.JSON500 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 503:
+		var dest N503ServiceUnavailable
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON503 = &dest
+
 	}
 
 	return response, nil
 }
 
-// ParseProjectInvitePutResp parses an HTTP response from a ProjectInvitePutWithResponse call
-func ParseProjectInvitePutResp(rsp *http.Response) (*ProjectInvitePutResp, error) {
+// ParseProjectInvitePostResp parses an HTTP response from a ProjectInvitePostWithResponse call
+func ParseProjectInvitePostResp(rsp *http.Response) (*ProjectInvitePostResp, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ProjectInvitePutResp{
+	response := &ProjectInvitePostResp{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
-		var dest AccountPermissionsResponse
+		var dest AccountPermissionResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -6795,6 +8971,13 @@ func ParseProjectInvitePutResp(rsp *http.Response) (*ProjectInvitePutResp, error
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Error
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest N500InternalServerError
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -6807,22 +8990,22 @@ func ParseProjectInvitePutResp(rsp *http.Response) (*ProjectInvitePutResp, error
 	return response, nil
 }
 
-// ParseProjectPermissionsGetResp parses an HTTP response from a ProjectPermissionsGetWithResponse call
-func ParseProjectPermissionsGetResp(rsp *http.Response) (*ProjectPermissionsGetResp, error) {
+// ParseNotificationGetResp parses an HTTP response from a NotificationGetWithResponse call
+func ParseNotificationGetResp(rsp *http.Response) (*NotificationGetResp, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
 	defer func() { _ = rsp.Body.Close() }()
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ProjectPermissionsGetResp{
+	response := &NotificationGetResp{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest AccountPermissionsResponse
+		var dest NotificationResponse
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -6909,6 +9092,60 @@ func ParseResourceGetResp(rsp *http.Response) (*ResourceGetResp, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500InternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseRestoreGetResp parses an HTTP response from a RestoreGetWithResponse call
+func ParseRestoreGetResp(rsp *http.Response) (*RestoreGetResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RestoreGetResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest BackupRestoreListResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest N500InternalServerError
@@ -7086,6 +9323,13 @@ func ParseScheduleDeleteResp(rsp *http.Response) (*ScheduleDeleteResp, error) {
 		}
 		response.JSON404 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest N409Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest N500InternalServerError
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -7146,6 +9390,13 @@ func ParseSchedulePutResp(rsp *http.Response) (*SchedulePutResp, error) {
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest N409Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
 		var dest N500InternalServerError

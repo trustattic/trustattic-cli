@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: Nested fixture API
+  version: v1
+paths:
+  /activity-log:
+    get:
+      operationId: ActivityLogGet
+      tags: [activity-log]
+      responses:
+        "200":
+          description: ok
+  /gadget/{gadget_id}/restore:
+    post:
+      operationId: GadgetRestorePut
+      tags: [gadget]
+      parameters:
+        - name: gadget_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                disk:
+                  type: object
+                  properties:
+                    size:
+                      type: integer
+      responses:
+        "202":
+          description: accepted

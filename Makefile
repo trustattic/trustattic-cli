@@ -11,7 +11,7 @@ build:
 	go build -o dist/trustattic ./cmd/trustattic
 
 test:
-	go test ./...
+	go test -race ./...
 
 test-integration:
 	go test -tags=integration ./testing/... -v -timeout 5m

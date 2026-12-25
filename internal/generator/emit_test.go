@@ -443,3 +443,34 @@ func TestEmitRegisterFile_GroupCommandsGetAGenericShort(t *testing.T) {
 	require.Contains(t, buf.String(),
 		`c := &cobra.Command{Use: use, Short: fmt.Sprintf("%s commands", use)}`)
 }
+
+func nestedCommands(t *testing.T) []generator.GeneratedCommand {
+	t.Helper()
+	ops, err := generator.LoadOperations("testdata/nested.yaml")
+	require.NoError(t, err)
+	return generator.BuildGeneratedCommands(generator.BuildCommandSpecs(ops))
+}
+
+// A tag such as "activity-log" must give a valid Go variable name.
+func TestEmitRegisterFile_TagWithHyphenIsAValidName(t *testing.T) {
+	var buf bytes.Buffer
+	require.NoError(t, generator.EmitRegisterFile(&buf, nestedCommands(t)))
+
+	_, err := parser.ParseFile(token.NewFileSet(), "register.gen.go", buf.Bytes(), parser.AllErrors)
+	require.NoError(t, err, "emitted source:\n%s", buf.String())
+
+	out := buf.String()
+	require.Contains(t, out, `activity_logCmd := getOrAddCommand(root, "activity-log")`)
+	require.Contains(t, out, "activity_logCmd.AddCommand(NewActivityLogGetCommand())")
+}
+
+// A body whose properties all lack a flag still has a generated struct type:
+// a nil would not compile against it.
+func TestEmitTagFile_BodyOfNestedPropsOnlyIsAStructLiteral(t *testing.T) {
+	var buf bytes.Buffer
+	require.NoError(t, generator.EmitTagFile(&buf, generator.GroupByTag(nestedCommands(t))["gadget"]))
+
+	fn := extractFunc(t, buf.String(), "GadgetRestorePut")
+	require.Contains(t, fn, "\t\t\t\tclient.GadgetRestorePutJSONRequestBody{},\n")
+	require.NotContains(t, fn, "\t\t\t\tnil,\n")
+}

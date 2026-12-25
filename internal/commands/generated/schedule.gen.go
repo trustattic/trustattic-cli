@@ -66,9 +66,10 @@ func NewSchedulePostCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Create a new schedule",
+		Long:  "Create a new schedule\n\nNote: the following fields cannot be set via CLI flags and are always omitted from the request: status.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return fmt.Errorf("this command is not yet supported: request body field(s) \"selector\" (type \"oneOf/unknown\"), \"settings\" (type \"object\") cannot be set via CLI flags")
+			return fmt.Errorf("this command is not yet supported: request body field(s) \"selector\" (type \"object\"), \"settings\" (type \"object\") cannot be set via CLI flags")
 		},
 	}
 	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")
@@ -82,7 +83,7 @@ func NewScheduleDeleteCommand() *cobra.Command {
 	var project string
 	cmd := &cobra.Command{
 		Use:   "delete <schedule_id>",
-		Short: "Delete the schedule",
+		Short: "Delete a schedule that has never run",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := cli.LoadConfig()
@@ -135,9 +136,10 @@ func NewSchedulePutCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "update <schedule_id>",
 		Short: "Update the schedule",
+		Long:  "Update the schedule\n\nNote: the following fields cannot be set via CLI flags and are always omitted from the request: status.",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return fmt.Errorf("this command is not yet supported: request body field(s) \"selector\" (type \"oneOf/unknown\"), \"settings\" (type \"object\") cannot be set via CLI flags")
+			return fmt.Errorf("this command is not yet supported: request body field(s) \"selector\" (type \"object\"), \"settings\" (type \"object\") cannot be set via CLI flags")
 		},
 	}
 	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")

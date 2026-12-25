@@ -199,14 +199,16 @@ func renderCommandFunc(c GeneratedCommand) string {
 			callArgs = append(callArgs, fmt.Sprintf("&client.%sParams{}", opID))
 		}
 		if c.Spec.Operation.HasBody {
-			if len(c.BodyFlags) == 0 {
-				// Every body property this operation declares has no flat CLI
-				// representation (or the body's schema is unconstrained, e.g.
-				// `schema: {}`, which oapi-codegen types as `interface{}`) - a
+			if len(c.BodyFlags) == 0 && len(c.Spec.Operation.BodyProps) == 0 {
+				// The body's schema is unconstrained (e.g. `schema: {}`), which
+				// oapi-codegen types as `interface{}`: a
 				// `client.<OperationID>JSONRequestBody{}` composite literal
-				// isn't valid Go for an interface type, and there's nothing to
-				// populate either way, so pass nil.
+				// isn't valid Go for that, and there's nothing to populate, so
+				// pass nil.
 				callArgs = append(callArgs, "nil")
+			} else if len(c.BodyFlags) == 0 {
+				// Every property is nested, so none has a flag; the body is a struct.
+				callArgs = append(callArgs, fmt.Sprintf("client.%sJSONRequestBody{}", opID))
 			} else {
 				var pre strings.Builder
 				var props strings.Builder
@@ -447,7 +449,8 @@ func EmitRegisterFile(w io.Writer, cmds []GeneratedCommand) error {
 
 		parentVar := "root"
 		pathKey := c.Spec.Tag
-		tagVar := c.Spec.Tag + "Cmd"
+		tagIdent := strings.ReplaceAll(c.Spec.Tag, "-", "_")
+		tagVar := tagIdent + "Cmd"
 		if !declared[pathKey] {
 			fmt.Fprintf(&b, "\t%s := getOrAddCommand(%s, %q)\n", tagVar, parentVar, c.Spec.Tag)
 			declared[pathKey] = true
@@ -456,7 +459,7 @@ func EmitRegisterFile(w io.Writer, cmds []GeneratedCommand) error {
 
 		for _, g := range c.Spec.Group {
 			pathKey += "/" + g
-			groupVar := c.Spec.Tag + pascalCase(g) + "Cmd"
+			groupVar := tagIdent + pascalCase(g) + "Cmd"
 			if !declared[pathKey] {
 				fmt.Fprintf(&b, "\t%s := getOrAddCommand(%s, %q)\n", groupVar, parentVar, g)
 				declared[pathKey] = true
