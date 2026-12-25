@@ -28,7 +28,7 @@ var (
 
 const help = ` :       go to a screen, such as :projects
  /       filter the loaded rows; /key=value filters in the API
- Enter   open the row (its details, for now)
+ Enter   open what is under the row, or its details
  d       details of the row
  y       the row as YAML
  s, S    sort by the next column, reverse the order
@@ -58,6 +58,19 @@ func text(v any) string {
 		return strconv.FormatBool(v)
 	case float64:
 		return strconv.FormatFloat(v, 'f', -1, 64)
+	case []any:
+		names := make([]string, len(v))
+		for i, item := range v {
+			name, ok := item.(string)
+			if !ok {
+				names = nil
+				break
+			}
+			names[i] = name
+		}
+		if len(names) > 0 {
+			return clean(strings.Join(names, ", "))
+		}
 	}
 	b, err := json.Marshal(v)
 	if err != nil {
@@ -66,11 +79,18 @@ func text(v any) string {
 	return clean(string(b))
 }
 
-// details is a row as `key: value` lines, sorted by key.
-func details(r Row) string {
+// details is a row as `key: value` lines, sorted by key. explain replaces the text of a field or adds a line.
+func details(r Row, explain map[string]string) string {
+	lines := make(map[string]string, len(r)+len(explain))
+	for k, v := range r {
+		lines[clean(k)] = text(v)
+	}
+	for k, v := range explain {
+		lines[clean(k)] = clean(v)
+	}
 	var b strings.Builder
-	for _, k := range slices.Sorted(maps.Keys(r)) {
-		fmt.Fprintf(&b, "%s: %s\n", clean(k), text(r[k]))
+	for _, k := range slices.Sorted(maps.Keys(lines)) {
+		fmt.Fprintf(&b, "%s: %s\n", k, lines[k])
 	}
 	return b.String()
 }
@@ -101,7 +121,7 @@ func (m *Model) tableLines(rows []Row, window int) []string {
 		}
 		widths[i] = lipgloss.Width(titles[i])
 		for _, r := range rows {
-			widths[i] = max(widths[i], lipgloss.Width(text(r[c.Key])))
+			widths[i] = max(widths[i], lipgloss.Width(text(lookup(r, c.Key))))
 		}
 		widths[i] = min(widths[i], 40)
 	}
@@ -128,7 +148,7 @@ func (m *Model) tableLines(rows []Row, window int) []string {
 			line = bold.Render(">")
 		}
 		for j, c := range s.view.Columns {
-			full := text(rows[i][c.Key])
+			full := text(lookup(rows[i], c.Key))
 			cell := ansi.Truncate(full, widths[j], "…")
 			pad := strings.Repeat(" ", max(0, widths[j]-lipgloss.Width(cell)))
 			switch {
@@ -144,6 +164,15 @@ func (m *Model) tableLines(rows []Row, window int) []string {
 		lines = append(lines, line)
 	}
 	return lines
+}
+
+// pairs is the filters as key=value, sorted by key.
+func pairs(filters map[string]string) []string {
+	out := make([]string, 0, len(filters))
+	for _, k := range slices.Sorted(maps.Keys(filters)) {
+		out = append(out, k+"="+filters[k])
+	}
+	return out
 }
 
 // frame is the whole screen: header, title, body and footer, height lines of at most width.
@@ -176,12 +205,8 @@ func (m *Model) frame() string {
 	} else {
 		rows := m.visible()
 		title = " " + bold.Render(s.view.Title)
-		if len(s.filters) > 0 {
-			pairs := make([]string, 0, len(s.filters))
-			for _, k := range slices.Sorted(maps.Keys(s.filters)) {
-				pairs = append(pairs, k+"="+s.filters[k])
-			}
-			title += " (" + clean(strings.Join(pairs, ",")) + ")"
+		if filters := slices.Concat(pairs(s.scope), pairs(s.filters)); len(filters) > 0 {
+			title += " (" + clean(strings.Join(filters, ",")) + ")"
 		}
 		if s.text != "" {
 			title += " /" + clean(s.text)
@@ -201,7 +226,7 @@ func (m *Model) frame() string {
 				title += "  refreshed " + age.String() + " ago"
 			}
 		}
-		footer = faint.Render(" <enter> details  <y> yaml  </> filter  <:> go to  <s> sort  <?> help")
+		footer = faint.Render(" <enter> open  <d> details  <y> yaml  </> filter  <:> go to  <s> sort  <?> help")
 
 		switch {
 		case !s.loaded && s.err != nil:

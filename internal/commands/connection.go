@@ -1,28 +1,12 @@
 package commands
 
 import (
-	"context"
-
 	"github.com/spf13/cobra"
 
 	"github.com/trustattic/trustattic-cli/internal/action"
 	"github.com/trustattic/trustattic-cli/internal/cli"
 	"github.com/trustattic/trustattic-cli/internal/client"
 )
-
-func connectionFetch(api *client.ClientWithResponses, slug string, params client.ConnectionGetParams) action.Fetch {
-	return func(ctx context.Context, pg *client.Pagination) ([]byte, int, error) {
-		params.Pagination = pg
-		return page(api.ConnectionGet(ctx, slug, &params))
-	}
-}
-
-func resourceFetch(api *client.ClientWithResponses, slug string, params client.ResourceGetParams) action.Fetch {
-	return func(ctx context.Context, pg *client.Pagination) ([]byte, int, error) {
-		params.Pagination = pg
-		return page(api.ResourceGet(ctx, slug, &params))
-	}
-}
 
 // NewConnectionCommand builds `trustattic connection`: list and get.
 func NewConnectionCommand() *cobra.Command {
@@ -40,7 +24,7 @@ func NewConnectionCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showAll(cmd, connectionFetch(api, slug, client.ConnectionGetParams{
+			return showAll(cmd, action.ConnectionFetch(api, slug, client.ConnectionGetParams{
 				ProviderKind: strs[string](providerKinds),
 				Status:       strs[client.ConnectionStatus](statuses),
 			}))
@@ -59,7 +43,7 @@ func NewConnectionCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showOne(cmd, connectionFetch(api, slug, client.ConnectionGetParams{}), args[0])
+			return showOne(cmd, action.ConnectionFetch(api, slug, client.ConnectionGetParams{}), args[0])
 		},
 	})
 	return connection
@@ -82,7 +66,7 @@ func NewResourceCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showAll(cmd, resourceFetch(api, slug, client.ResourceGetParams{
+			return showAll(cmd, action.ResourceFetch(api, slug, client.ResourceGetParams{
 				ProviderKind:          strs[string](providerKinds),
 				ConnectionId:          connectionIDs.filter(),
 				ResourceType:          strs[string](resourceTypes),
@@ -113,7 +97,7 @@ func NewResourceCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showOne(cmd, resourceFetch(api, slug, client.ResourceGetParams{}), args[0])
+			return showOne(cmd, action.ResourceFetch(api, slug, client.ResourceGetParams{}), args[0])
 		},
 	})
 	return resource

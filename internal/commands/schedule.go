@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -11,13 +10,6 @@ import (
 	"github.com/trustattic/trustattic-cli/internal/cli"
 	"github.com/trustattic/trustattic-cli/internal/client"
 )
-
-func scheduleFetch(api *client.ClientWithResponses, slug string, params client.ScheduleGetParams) action.Fetch {
-	return func(ctx context.Context, pg *client.Pagination) ([]byte, int, error) {
-		params.Pagination = pg
-		return page(api.ScheduleGet(ctx, slug, &params))
-	}
-}
 
 // NewScheduleCommand builds `trustattic schedule`: list, get and history.
 func NewScheduleCommand() *cobra.Command {
@@ -35,7 +27,7 @@ func NewScheduleCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showAll(cmd, scheduleFetch(api, slug, client.ScheduleGetParams{Status: strs[client.ScheduleStatus](statuses)}))
+			return showAll(cmd, action.ScheduleFetch(api, slug, client.ScheduleGetParams{Status: strs[client.ScheduleStatus](statuses)}))
 		},
 	}
 	list.Flags().StringSliceVar(&statuses, "status", nil, "only schedules with this status (repeatable)")
@@ -50,7 +42,7 @@ func NewScheduleCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showOne(cmd, scheduleFetch(api, slug, client.ScheduleGetParams{}), args[0])
+			return showOne(cmd, action.ScheduleFetch(api, slug, client.ScheduleGetParams{}), args[0])
 		},
 	})
 
@@ -67,14 +59,14 @@ func NewScheduleCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := api.ScheduleGetHistoryWithResponse(cmd.Context(), slug, id, &client.ScheduleGetHistoryParams{})
+			body, status, err := action.HistoryFetch(api, slug, id)(cmd.Context(), nil)
 			if err != nil {
 				return fmt.Errorf("schedule history: %w", err)
 			}
-			if err := cli.CheckStatus(resp.StatusCode(), resp.Body); err != nil {
+			if err := cli.CheckStatus(status, body); err != nil {
 				return fmt.Errorf("schedule history: %w", err)
 			}
-			return show(cmd, resp.Body)
+			return show(cmd, body)
 		},
 	})
 	return schedule

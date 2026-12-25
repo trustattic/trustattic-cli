@@ -1,12 +1,12 @@
 package commands
 
 import (
-	"context"
 	"fmt"
 	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/trustattic/trustattic-cli/internal/action"
 	"github.com/trustattic/trustattic-cli/internal/cli"
 	"github.com/trustattic/trustattic-cli/internal/client"
 )
@@ -48,10 +48,7 @@ func NewActivityCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showAll(cmd, func(ctx context.Context, pg *client.Pagination) ([]byte, int, error) {
-				params.Pagination = pg
-				return page(api.ActivityLogGet(ctx, &params))
-			})
+			return showAll(cmd, action.ActivityFetch(api, params))
 		},
 	}
 	list.Flags().Var(&projectIDs, "project-id", "only activity in this project (repeatable)")
