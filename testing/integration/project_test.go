@@ -18,35 +18,27 @@ type ProjectFlowSuite struct {
 	integration.BaseTestSuite
 }
 
-type projectListOutput struct {
-	Data []struct {
-		Name string `json:"name"`
-		Slug string `json:"slug"`
-	} `json:"data"`
-}
-
-func (s *ProjectFlowSuite) TestListCreateList() {
+func (s *ProjectFlowSuite) TestListGetWhoami() {
 	out, errOut, err := s.RunCLI("project", "list", "--output", "json")
 	s.Require().NoError(err, "stdout: %s\nstderr: %s", out, errOut)
 
-	var before projectListOutput
-	s.Require().NoError(json.Unmarshal([]byte(out), &before))
-
-	out, errOut, err = s.RunCLI("project", "create", "--name", "cli-created-project", "--output", "json")
-	s.Require().NoError(err, "stdout: %s\nstderr: %s", out, errOut)
-
-	out, errOut, err = s.RunCLI("project", "list", "--output", "json")
-	s.Require().NoError(err, "stdout: %s\nstderr: %s", out, errOut)
-
-	var after projectListOutput
-	s.Require().NoError(json.Unmarshal([]byte(out), &after))
-
-	found := false
-	for _, p := range after.Data {
-		if p.Name == "cli-created-project" {
-			found = true
-		}
+	var list struct {
+		Data []struct {
+			Slug string `json:"slug"`
+		} `json:"data"`
 	}
-	s.Require().True(found, "created project not found in second 'project list': %s", out)
-	s.Require().Greater(len(after.Data), len(before.Data))
+	s.Require().NoError(json.Unmarshal([]byte(out), &list))
+	var slugs []string
+	for _, p := range list.Data {
+		slugs = append(slugs, p.Slug)
+	}
+	s.Require().Contains(slugs, s.Project, "the bootstrapped project is not in 'project list': %s", out)
+
+	out, errOut, err = s.RunCLI("project", "get", s.Project, "--output", "json")
+	s.Require().NoError(err, "stdout: %s\nstderr: %s", out, errOut)
+	s.Require().Contains(out, s.Project)
+
+	out, errOut, err = s.RunCLI("whoami", "--output", "json")
+	s.Require().NoError(err, "stdout: %s\nstderr: %s", out, errOut)
+	s.Require().Contains(out, `"id"`)
 }

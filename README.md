@@ -1,7 +1,6 @@
 # TrustAttic CLI
 
-A command-line client for the TrustAttic Platform API, generated from its
-OpenAPI spec.
+A command-line client for the TrustAttic Platform API.
 
 ## Install
 
@@ -50,33 +49,57 @@ make build          # -> dist/trustattic
 
 ```bash
 trustattic login --token <service-account-token>
-trustattic use my-project        # set a default --project for every command below
+trustattic whoami
+trustattic use my-project                        # the project the commands below work in
 trustattic project list
-trustattic project create --name "New Project"
-trustattic backup list --project my-project
-trustattic schedule run --schedule-id <id> --project my-project
+trustattic backup list --status AVAILABLE --backup-type disk
+trustattic resource list --provider-kind aws --tag env:prod
+trustattic schedule history <schedule-id>
+trustattic backup get <backup-id> -o yaml
 ```
 
-Pass `--output json` / `-o json` (or pipe to another program) for raw JSON
-instead of styled tables. Any other `--output` value is rejected.
+Every read is a `list` or a `get`:
+
+| Command | Filters |
+|---|---|
+| `project list`, `project get [project]` | |
+| `member list` | |
+| `connection list`, `connection get <id>` | `--provider-kind`, `--status` |
+| `resource list`, `resource get <id>` | `--provider-kind`, `--connection-id`, `--resource-type`, `--region`, `--provider-region`, `--tag`, `--has-backup-by-schedule-id`, `--status` |
+| `schedule list`, `schedule get <id>`, `schedule history <id>` | `--status` |
+| `backup list`, `backup get <id>` | `--schedule-id`, `--resource-id`, `--connection-id`, `--run-id`, `--backup-type`, `--status` |
+| `restore list`, `restore get <id>` | `--backup-id`, `--restored-resource-id`, `--original-resource-id`, `--status` |
+| `activity list` | `--project-id`, `--account-id`, `--token-id`, `--action`, `--kind`, `--from`, `--to` |
+| `account list`, `token list` | `--type` (account), `--account-id` (token) |
+
+Commands of a project take `--project`, or use the one set with `trustattic use`.
+A filter is the API's own and can be repeated (`--status AVAILABLE --status FAILED`); `backup list --status` takes one value, as the API does.
+A list returns every page, and `get <id>` of a connection, resource, schedule, backup or restore reads the whole list to find the item. Schedule history and tokens are not paged by the API
+and are shown whole.
+
+`-o table|json|yaml` picks the output: a table on a terminal, JSON when piped.
+In a table, control characters from the API are removed; JSON and YAML keep the
+data as the API sent it.
+
+Exit codes: `0` done, `1` the API or the network failed, `2` wrong usage, `3` not
+signed in, `4` no permission.
 
 `TRUSTATTIC_API_URL` overrides the API base URL (default
-`https://api.trustattic.com/api/v2` — note the `/api/v2` path, which the
-generated client does not add for you); `TRUSTATTIC_TOKEN` overrides the
-stored token, for CI.
+`https://api.trustattic.com/api/v2`: the client does not add the `/api/v2` path
+itself); `TRUSTATTIC_TOKEN` wins over the stored token, for CI.
 
 ## Development
 
 ```bash
 make update-spec    # copy ../platform/api.yaml -> spec/api.yaml
-make generate        # regenerate internal/client and internal/commands/generated
-make test            # unit tests, no Docker required
+make generate       # regenerate internal/client
+make test           # unit tests, no Docker required
 make test-integration # end-to-end test against real platform/cloudapi containers (needs Docker)
 ```
 
-The command tree, flags, and request wiring are generated from `spec/api.yaml`
-— see the design doc for the naming algorithm. Never hand-edit a `*.gen.go`
-file; fix `internal/generator` and re-run `make generate`.
+Never hand-edit `internal/client/client.gen.go`; change `spec/api.yaml` and run
+`make generate`. The commands are in `internal/commands`; the paging and the lookup of an item
+they share are in `internal/action`.
 
 ## Releasing
 
