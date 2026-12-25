@@ -133,7 +133,7 @@ func (m *Model) loadHeader() tea.Cmd {
 	api, project := m.api, m.project
 	return func() tea.Msg {
 		ctx := context.Background()
-		person, err := action.Person(ctx, api)
+		person, err := action.OwnAccount(ctx, api)
 		if err != nil {
 			return headerMsg{account: "unknown account", permissions: "unknown"}
 		}

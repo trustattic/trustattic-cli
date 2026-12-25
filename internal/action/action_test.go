@@ -16,6 +16,7 @@ import (
 var skipped = map[string]string{
 	"CommonHealthcheck": "never: a probe for monitoring, not something a person does",
 	"AccountPutObtain":  "never: the UI server's own sign-in call",
+	"BackupRestoreGet":  "never: restore get reads the restore list, this call also needs the backup id",
 
 	"AccountPost":          "v0.3: create a service account",
 	"AccountPut":           "v0.3: update a service account",

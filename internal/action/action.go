@@ -47,6 +47,6 @@ var All = []Action{
 	{ID: "backup.list", Operations: []string{"BackupGet"}, Permission: ProjectView},
 	{ID: "backup.get", Operations: []string{"BackupGet"}, Permission: ProjectView},
 	{ID: "restore.list", Operations: []string{"RestoreGet"}, Permission: ProjectView},
-	{ID: "restore.get", Operations: []string{"BackupRestoreGet"}, Permission: ProjectView},
+	{ID: "restore.get", Operations: []string{"RestoreGet"}, Permission: ProjectView},
 	{ID: "activity.list", Operations: []string{"ActivityLogGet"}, Permission: ProjectManage},
 }
