@@ -66,10 +66,10 @@ func TestLoadOperations_CapturesRequestBodyProperties(t *testing.T) {
 	require.False(t, byName["active"].Required)
 }
 
-func TestLoadOperations_RealPlatformSpec_Has32Operations(t *testing.T) {
+func TestLoadOperations_RealPlatformSpec_Has38Operations(t *testing.T) {
 	ops, err := generator.LoadOperations("../../spec/api.yaml")
 	require.NoError(t, err)
-	require.Len(t, ops, 32)
+	require.Len(t, ops, 38)
 }
 
 // formatsByID loads testdata/formats.yaml (a dedicated fixture for

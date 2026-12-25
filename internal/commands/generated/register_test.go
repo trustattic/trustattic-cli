@@ -44,7 +44,6 @@ func TestRegister_BuildsTheDocumentedCommandTree(t *testing.T) {
 	findCommand(t, root, "project", "update")
 	findCommand(t, root, "project", "accounts")
 	findCommand(t, root, "project", "invite")
-	findCommand(t, root, "project", "permissions")
 
 	findCommand(t, root, "backup", "list")
 	findCommand(t, root, "backup", "restore", "create")

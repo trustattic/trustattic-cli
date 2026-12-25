@@ -18,7 +18,7 @@ import (
 func NewAccountGetCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "list",
-		Short: "Returns the current user's accounts",
+		Short: "List the authenticated account and directly owned service accounts",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := cli.LoadConfig()
@@ -301,7 +301,7 @@ func NewAccountTokensPostCommand() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&accountID, "account-id", "", "ID of the account (required)")
 	_ = cmd.MarkFlagRequired("account-id")
-	cmd.Flags().StringVar(&expireAt, "expire-at", "", "expire-at (required)")
+	cmd.Flags().StringVar(&expireAt, "expire-at", "", "When the token stops working. Must be in the future. (required)")
 	_ = cmd.MarkFlagRequired("expire-at")
 	cmd.Flags().StringVar(&name, "name", "", "Name of the token, if not defined, the name will be generated automatically.")
 	return cmd
@@ -311,7 +311,7 @@ func NewAccountTokensDeleteCommand() *cobra.Command {
 	var accountID string
 	cmd := &cobra.Command{
 		Use:   "delete <token_id>",
-		Short: "Delete a token",
+		Short: "Revoke a token",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := cli.LoadConfig()

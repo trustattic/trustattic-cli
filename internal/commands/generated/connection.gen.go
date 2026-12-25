@@ -112,6 +112,51 @@ func NewConnectionPostCommand() *cobra.Command {
 	return cmd
 }
 
+func NewConnectionKeylessGetCommand() *cobra.Command {
+	var project string
+	cmd := &cobra.Command{
+		Use:   "keyless",
+		Short: "Setup values for a federated (keyless) connection",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			cfg, err := cli.LoadConfig()
+			if err != nil {
+				return err
+			}
+			if project == "" {
+				project = cfg.CurrentProject
+			}
+			if project == "" {
+				return fmt.Errorf("no project set: pass --project or run `trustattic use <project>`")
+			}
+			apiClient, err := cli.NewAPIClient(cfg)
+			if err != nil {
+				return err
+			}
+			resp, err := apiClient.ConnectionKeylessGetWithResponse(
+				cmd.Context(),
+				project,
+				&client.ConnectionKeylessGetParams{},
+			)
+			if err != nil {
+				return err
+			}
+			if resp.StatusCode() >= 400 {
+				cli.RenderError(cmd.ErrOrStderr(), &cli.APIError{StatusCode: resp.StatusCode(), Body: resp.Body})
+				return fmt.Errorf("request failed with status %d", resp.StatusCode())
+			}
+			mode := cli.ModeAuto
+			if out, _ := cmd.Flags().GetString("output"); out == "json" {
+				mode = cli.ModeJSON
+			}
+			isTTY := term.IsTerminal(int(os.Stdout.Fd()))
+			return cli.Render(cmd.OutOrStdout(), mode, isTTY, resp.Body)
+		},
+	}
+	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")
+	return cmd
+}
+
 func NewConnectionDeleteCommand() *cobra.Command {
 	var project string
 	cmd := &cobra.Command{
@@ -223,7 +268,7 @@ func NewConnectionCheckCommand() *cobra.Command {
 	var connectionID string
 	cmd := &cobra.Command{
 		Use:   "check",
-		Short: "Healthcheck for the provider to a provider",
+		Short: "Checks the connection's credentials and per-capability permissions",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := cli.LoadConfig()

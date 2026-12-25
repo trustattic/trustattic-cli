@@ -174,6 +174,20 @@ func NewProjectPutCommand() *cobra.Command {
 	return cmd
 }
 
+func NewProjectAccountPutCommand() *cobra.Command {
+	var project string
+	cmd := &cobra.Command{
+		Use:   "account <account_id>",
+		Short: "Replace an existing project member's permissions",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return fmt.Errorf("this command is not yet supported: request body field(s) \"permissions\" (type \"array\") cannot be set via CLI flags")
+		},
+	}
+	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")
+	return cmd
+}
+
 func NewProjectAccountsGetCommand() *cobra.Command {
 	var project string
 	cmd := &cobra.Command{
@@ -219,7 +233,7 @@ func NewProjectAccountsGetCommand() *cobra.Command {
 	return cmd
 }
 
-func NewProjectInvitePutCommand() *cobra.Command {
+func NewProjectInvitePostCommand() *cobra.Command {
 	var project string
 	var email string
 	cmd := &cobra.Command{
@@ -233,50 +247,5 @@ func NewProjectInvitePutCommand() *cobra.Command {
 	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")
 	cmd.Flags().StringVar(&email, "email", "", "email (required)")
 	_ = cmd.MarkFlagRequired("email")
-	return cmd
-}
-
-func NewProjectPermissionsGetCommand() *cobra.Command {
-	var project string
-	cmd := &cobra.Command{
-		Use:   "permissions",
-		Short: "Get all permissions that are available for the authorized account",
-		Args:  cobra.NoArgs,
-		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := cli.LoadConfig()
-			if err != nil {
-				return err
-			}
-			if project == "" {
-				project = cfg.CurrentProject
-			}
-			if project == "" {
-				return fmt.Errorf("no project set: pass --project or run `trustattic use <project>`")
-			}
-			apiClient, err := cli.NewAPIClient(cfg)
-			if err != nil {
-				return err
-			}
-			resp, err := apiClient.ProjectPermissionsGetWithResponse(
-				cmd.Context(),
-				project,
-				&client.ProjectPermissionsGetParams{},
-			)
-			if err != nil {
-				return err
-			}
-			if resp.StatusCode() >= 400 {
-				cli.RenderError(cmd.ErrOrStderr(), &cli.APIError{StatusCode: resp.StatusCode(), Body: resp.Body})
-				return fmt.Errorf("request failed with status %d", resp.StatusCode())
-			}
-			mode := cli.ModeAuto
-			if out, _ := cmd.Flags().GetString("output"); out == "json" {
-				mode = cli.ModeJSON
-			}
-			isTTY := term.IsTerminal(int(os.Stdout.Fd()))
-			return cli.Render(cmd.OutOrStdout(), mode, isTTY, resp.Body)
-		},
-	}
-	cmd.Flags().StringVar(&project, "project", "", "Slug of the project (falls back to the current project set via `trustattic use`)")
 	return cmd
 }
