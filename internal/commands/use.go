@@ -8,15 +8,14 @@ import (
 )
 
 // NewUseCommand builds `trustattic use`, which gets or sets the current
-// project stored in the config file. Generated commands whose --project flag
-// is bound to the project_slug path parameter fall back to this value when
-// --project isn't passed explicitly (see internal/commands/generated).
+// project stored in the config file. Commands of a project fall back to this
+// value when --project isn't passed explicitly (see scoped in common.go).
 func NewUseCommand() *cobra.Command {
 	var clear bool
 	cmd := &cobra.Command{
 		Use:   "use [project]",
 		Short: "Get or set the current project",
-		Args:  cobra.MaximumNArgs(1),
+		Args:  cli.Args(cobra.MaximumNArgs(1)),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := cli.LoadConfig()
 			if err != nil {

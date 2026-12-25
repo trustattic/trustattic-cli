@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"errors"
 	"fmt"
 	"os"
 
@@ -19,10 +18,11 @@ func NewLoginCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "login",
 		Short: "Store a TrustAttic service-account token",
+		Args:  cli.Args(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if token == "" {
 				if !term.IsTerminal(int(os.Stdin.Fd())) {
-					return errors.New("a token is required: pass --token, or run interactively")
+					return fmt.Errorf("%w: a token is required: pass --token, or run interactively", cli.ErrUsage)
 				}
 				form := huh.NewForm(huh.NewGroup(
 					huh.NewInput().
@@ -35,7 +35,7 @@ func NewLoginCommand() *cobra.Command {
 				}
 			}
 			if token == "" {
-				return errors.New("a token is required")
+				return fmt.Errorf("%w: a token is required", cli.ErrUsage)
 			}
 
 			cfg, err := cli.LoadConfig()
@@ -60,6 +60,7 @@ func NewLogoutCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "logout",
 		Short: "Remove the stored service-account token",
+		Args:  cli.Args(cobra.NoArgs),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := cli.LoadConfig()
 			if err != nil {

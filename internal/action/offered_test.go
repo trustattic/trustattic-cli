@@ -33,6 +33,12 @@ func account(kind client.AccountType, grants ...client.PermissionsScope) client.
 	}
 }
 
+// ownedBy makes a service account of the person.
+func ownedBy(owner, a client.AccountPermission) client.AccountPermission {
+	a.Account.OwnerId = &owner.Account.Id
+	return a
+}
+
 func grant(projectID uuid.UUID, permissions ...string) client.PermissionsScope {
 	return client.PermissionsScope{ProjectId: projectID, Permissions: permissions}
 }
@@ -77,7 +83,7 @@ func TestOffered_PersonWithViewGrantGetsTheViewingActionsOfTheProject(t *testing
 	actions, reason := action.Offered(context.Background(), api, project)
 
 	require.Empty(t, reason)
-	require.Equal(t, "USER", query.Get("type"))
+	require.Empty(t, query.Get("type"), "a service account token sees no USER account, so the type is not filtered")
 	require.Contains(t, ids(actions), "project.list")
 	require.Contains(t, ids(actions), "backup.list")
 	require.NotContains(t, ids(actions), "activity.list")
@@ -103,11 +109,12 @@ func TestOffered_GrantsOfAnotherProjectDoNotCount(t *testing.T) {
 	require.NotContains(t, ids(actions), "activity.list")
 }
 
-func TestOffered_PersonIsTheOnlyAccountOfTypeUSER(t *testing.T) {
+func TestOffered_PersonIsTheAccountWithNoOwnerAmongTheirServiceAccounts(t *testing.T) {
+	person := account(client.USER, grant(project, "project/view"))
 	api, _ := accountsAPI(t, http.StatusOK,
-		account(client.SERVICEACCOUNT, grant(project, "project/view", "project/manage")),
-		account(client.USER, grant(project, "project/view")),
-		account(client.SERVICEACCOUNT, grant(project, "project/view", "project/manage")),
+		ownedBy(person, account(client.SERVICEACCOUNT, grant(project, "project/view", "project/manage"))),
+		person,
+		ownedBy(person, account(client.SERVICEACCOUNT, grant(project, "project/view", "project/manage"))),
 	)
 
 	actions, reason := action.Offered(context.Background(), api, project)
@@ -116,16 +123,26 @@ func TestOffered_PersonIsTheOnlyAccountOfTypeUSER(t *testing.T) {
 	require.NotContains(t, ids(actions), "activity.list", "the grants of the service accounts are not the person's")
 }
 
-func TestOffered_NoAccountOfTypeUSEROffersViewingActionsAndSaysWhy(t *testing.T) {
-	api, _ := accountsAPI(t, http.StatusOK, account(client.SERVICEACCOUNT, grant(project, "project/view", "project/manage")))
+func TestOffered_ServiceAccountTokenIsItsOwnAccount(t *testing.T) {
+	owner := account(client.USER)
+	api, _ := accountsAPI(t, http.StatusOK, ownedBy(owner, account(client.SERVICEACCOUNT, grant(project, "project/view", "project/manage"))))
 
 	actions, reason := action.Offered(context.Background(), api, project)
 
-	require.Contains(t, reason, "0 accounts of type USER")
+	require.Empty(t, reason, "the token's own account is the only one the API returns")
+	require.Contains(t, ids(actions), "activity.list")
+}
+
+func TestOffered_NoAccountOffersViewingActionsAndSaysWhy(t *testing.T) {
+	api, _ := accountsAPI(t, http.StatusOK)
+
+	actions, reason := action.Offered(context.Background(), api, project)
+
+	require.Contains(t, reason, "0 accounts")
 	requireViewingOnly(t, actions)
 }
 
-func TestOffered_TwoAccountsOfTypeUSEROffersViewingActionsAndSaysWhy(t *testing.T) {
+func TestOffered_TwoCandidatesOfferViewingActionsAndSaysWhy(t *testing.T) {
 	api, _ := accountsAPI(t, http.StatusOK,
 		account(client.USER, grant(project, "project/view", "project/manage")),
 		account(client.USER, grant(project, "project/view", "project/manage")),
@@ -133,7 +150,7 @@ func TestOffered_TwoAccountsOfTypeUSEROffersViewingActionsAndSaysWhy(t *testing.
 
 	actions, reason := action.Offered(context.Background(), api, project)
 
-	require.Contains(t, reason, "2 accounts of type USER")
+	require.Contains(t, reason, "2 accounts")
 	requireViewingOnly(t, actions)
 }
 
@@ -142,7 +159,7 @@ func TestOffered_FailedRequestOffersViewingActionsAndSaysWhy(t *testing.T) {
 
 	actions, reason := action.Offered(context.Background(), api, project)
 
-	require.Contains(t, reason, "status 500")
+	require.Contains(t, reason, "API error 500")
 	requireViewingOnly(t, actions)
 }
 
