@@ -97,6 +97,27 @@ func TestScheduleFetch_ReadsNoConnectionsWhenNoScheduleNamesOne(t *testing.T) {
 	require.Zero(t, reads.Load())
 }
 
+func TestScheduleFetch_ConnectionsReadFailsStillListsSchedules(t *testing.T) {
+	const id = "11111111-1111-1111-1111-111111111111"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path != "/project/acme/schedule" {
+			http.Error(w, `{"message":"down"}`, http.StatusBadGateway)
+			return
+		}
+		_, _ = io.WriteString(w, fmt.Sprintf(`{"data":[%s],"meta":{"total":1}}`, schedule(id, fmt.Sprintf(`{"connection_ids":[%q]}`, goneConnection))))
+	}))
+	t.Cleanup(srv.Close)
+	api, err := client.NewClientWithResponses(srv.URL)
+	require.NoError(t, err)
+
+	items := missing(t, action.ScheduleFetch(api, "acme", client.ScheduleGetParams{}))
+
+	require.Len(t, items, 1)
+	require.Equal(t, id, items[0]["id"])
+	require.NotContains(t, items[0], "missing_connection_ids")
+}
+
 func TestScheduleFetch_NoSchedules(t *testing.T) {
 	fetch, reads := schedulesAPI(t)
 

@@ -169,7 +169,8 @@ func markDeletedConnections(ctx context.Context, api client.ClientWithResponsesI
 
 	all, err := ListAll(ctx, ConnectionFetch(api, slug, client.ConnectionGetParams{}))
 	if err != nil {
-		return nil, fmt.Errorf("list connections: %w", err)
+		// The mark is extra information: a failed connection read leaves the schedules as the API sent them.
+		return body, nil
 	}
 	var connections struct{ Data []struct{ ID string } }
 	if err := json.Unmarshal(all, &connections); err != nil {
