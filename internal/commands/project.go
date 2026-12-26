@@ -1,11 +1,11 @@
 package commands
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/spf13/cobra"
 
+	"github.com/trustattic/trustattic-cli/internal/action"
 	"github.com/trustattic/trustattic-cli/internal/cli"
 	"github.com/trustattic/trustattic-cli/internal/client"
 )
@@ -22,9 +22,7 @@ func NewProjectCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showAll(cmd, func(ctx context.Context, pg *client.Pagination) ([]byte, int, error) {
-				return page(api.ProjectGet(ctx, &client.ProjectGetParams{Pagination: pg}))
-			})
+			return showAll(cmd, action.ProjectFetch(api))
 		},
 	})
 	project.AddCommand(&cobra.Command{
@@ -67,9 +65,7 @@ func NewMemberCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showAll(cmd, func(ctx context.Context, pg *client.Pagination) ([]byte, int, error) {
-				return page(api.ProjectAccountsGet(ctx, slug, &client.ProjectAccountsGetParams{Pagination: pg}))
-			})
+			return showAll(cmd, action.MemberFetch(api, slug))
 		},
 	})
 	return member

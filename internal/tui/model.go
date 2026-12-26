@@ -13,6 +13,7 @@ import (
 	"charm.land/bubbles/v2/viewport"
 	tea "charm.land/bubbletea/v2"
 	"github.com/trustattic/trustattic-cli/internal/action"
+	"github.com/trustattic/trustattic-cli/internal/cli"
 	"github.com/trustattic/trustattic-cli/internal/client"
 	"gopkg.in/yaml.v3"
 )
@@ -43,6 +44,8 @@ type headerMsg struct {
 	permissions string
 }
 
+type savedMsg struct{ err error }
+
 type pageMsg struct {
 	gen  int
 	more bool
@@ -67,9 +70,17 @@ type screen struct {
 	offset      int
 	text        string
 	filters     map[string]string
+	// scope is the API filters the screen was opened with; Esc does not clear them.
+	scope map[string]string
 	// sortCol is the column sorted by, -1 for the API's own order.
 	sortCol int
 	desc    bool
+}
+
+// entry is a screen to go back to, and the project it was in.
+type entry struct {
+	screen  screen
+	project string
 }
 
 // Model is the app: the header, the screen on show and the prompt.
@@ -82,6 +93,8 @@ type Model struct {
 	permissions string
 
 	screen screen
+	// back is the screens Enter came down from, the last one first to go back to.
+	back []entry
 	// gen changes when the request in flight no longer answers what is on screen.
 	gen int
 
@@ -164,15 +177,17 @@ func (m *Model) fetch(more bool) tea.Cmd {
 	s.lastAttempt = time.Now()
 
 	// A whole number of pages, so the next page starts where the rows end.
-	q := Query{Page: 1, PerPage: min(max((len(s.rows)+pageSize-1)/pageSize, 1)*pageSize, maxRows), Desc: s.desc}
+	q := Query{Project: m.project, Page: 1, PerPage: min(max((len(s.rows)+pageSize-1)/pageSize, 1)*pageSize, maxRows), Desc: s.desc}
 	if more {
 		q.Page, q.PerPage = len(s.rows)/pageSize+1, pageSize
 	}
 	if s.sortCol >= 0 {
 		q.OrderField = s.view.Columns[s.sortCol].Key
 	}
-	if len(s.filters) > 0 {
-		q.Filters = maps.Clone(s.filters)
+	if len(s.scope)+len(s.filters) > 0 {
+		q.Filters = map[string]string{}
+		maps.Copy(q.Filters, s.scope)
+		maps.Copy(q.Filters, s.filters)
 	}
 	load, gen := s.view.Fetch, m.gen
 	return func() tea.Msg {
@@ -200,7 +215,7 @@ func (m *Model) visible() []Row {
 	needle := strings.ToLower(s.text)
 	return slices.DeleteFunc(slices.Clone(s.rows), func(r Row) bool {
 		for _, c := range s.view.Columns {
-			if strings.Contains(strings.ToLower(text(r[c.Key])), needle) {
+			if strings.Contains(strings.ToLower(text(lookup(r, c.Key))), needle) {
 				return false
 			}
 		}
@@ -222,6 +237,10 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd = tick()
 		if !m.screen.fetching && m.promptKind == 0 && time.Since(m.screen.lastAttempt) >= m.interval() {
 			cmd = tea.Batch(cmd, m.fetch(false))
+		}
+	case savedMsg:
+		if msg.err != nil {
+			m.message = "could not remember the project: " + msg.err.Error()
 		}
 	case pageMsg:
 		cmd = m.onPage(msg)
@@ -260,11 +279,11 @@ func (m *Model) onPage(msg pageMsg) tea.Cmd {
 
 	var selected any
 	if rows := m.visible(); s.cursor < len(rows) {
-		selected = rows[s.cursor]["id"]
+		selected = lookup(rows[s.cursor], cmp.Or(s.view.ID, "id"))
 	}
 	s.rows = msg.page.Rows
 	if selected != nil {
-		s.cursor = max(0, slices.IndexFunc(m.visible(), func(r Row) bool { return r["id"] == selected }))
+		s.cursor = max(0, slices.IndexFunc(m.visible(), func(r Row) bool { return lookup(r, cmp.Or(s.view.ID, "id")) == selected }))
 	}
 	return nil
 }
@@ -297,15 +316,27 @@ func (m *Model) onKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.input.SetValue("")
 		return m.input.Focus()
 	case "esc":
-		reload := len(s.filters) > 0
-		s.text, s.filters = "", nil
-		if reload {
+		switch {
+		case len(s.filters) > 0:
+			s.text, s.filters = "", nil
 			return m.reload()
+		case s.text != "":
+			s.text = ""
+		case len(m.back) > 0:
+			return m.goBack()
 		}
 	case "enter", "d":
-		if s.cursor < len(rows) {
-			m.showText("Details", details(rows[s.cursor]))
+		if s.cursor >= len(rows) {
+			break
 		}
+		if key == "enter" && s.view.Open != nil {
+			return m.open(rows[s.cursor])
+		}
+		var explain map[string]string
+		if s.view.Explain != nil {
+			explain = s.view.Explain(rows[s.cursor])
+		}
+		m.showText("Details", details(rows[s.cursor], explain))
 	case "y":
 		if s.cursor < len(rows) {
 			out, err := yaml.Marshal(rows[s.cursor])
@@ -323,6 +354,9 @@ func (m *Model) onKey(msg tea.KeyPressMsg) tea.Cmd {
 		m.showText("Keys", help)
 	case "s":
 		s.sortCol++
+		for s.sortCol < len(s.view.Columns) && s.view.Columns[s.sortCol].NoSort {
+			s.sortCol++
+		}
 		if s.sortCol == len(s.view.Columns) {
 			s.sortCol, s.desc = -1, false
 		}
@@ -397,12 +431,55 @@ func (m *Model) goTo(name string) tea.Cmd {
 		m.message = fmt.Sprintf("unknown screen %q; screens: %s", name, strings.Join(known, ", "))
 		return nil
 	}
-	if m.views[i].Name == m.screen.view.Name {
+	if m.views[i].Name == m.screen.view.Name && len(m.screen.scope) == 0 {
 		return nil
 	}
+	m.back = nil
 	m.screen = screen{view: m.views[i], sortCol: -1}
 	m.gen++
 	return m.fetch(false)
+}
+
+// open goes down to what Enter opens on the row, and keeps the screen it left to go back to.
+func (m *Model) open(r Row) tea.Cmd {
+	target := m.screen.view.Open(r)
+	m.back = append(m.back, entry{m.screen, m.project})
+	var project tea.Cmd
+	if target.Project != "" {
+		project = m.switchProject(target.Project)
+	}
+	m.screen = screen{view: m.views[slices.IndexFunc(m.views, func(v View) bool { return v.Name == target.Screen })], sortCol: -1, scope: target.Scope}
+	m.gen++
+	return tea.Batch(project, m.fetch(false))
+}
+
+// goBack returns to the screen Enter came down from, and to its project.
+func (m *Model) goBack() tea.Cmd {
+	last := m.back[len(m.back)-1]
+	m.back = m.back[:len(m.back)-1]
+	var project tea.Cmd
+	if last.project != m.project {
+		project = m.switchProject(last.project)
+	}
+	m.screen = last.screen
+	m.gen++
+	return tea.Batch(project, m.fetch(false))
+}
+
+// switchProject makes the project current and reloads the header. A project is remembered, so the next start opens on it.
+func (m *Model) switchProject(slug string) tea.Cmd {
+	m.project = slug
+	if slug == "" {
+		return m.loadHeader()
+	}
+	return tea.Batch(m.loadHeader(), func() tea.Msg {
+		cfg, err := cli.LoadConfig()
+		if err == nil {
+			cfg.CurrentProject = slug
+			err = cli.SaveConfig(cfg)
+		}
+		return savedMsg{err}
+	})
 }
 
 // filter applies what `/` was given: text for the loaded rows, key=value for the API, nothing to clear both.

@@ -1,28 +1,12 @@
 package commands
 
 import (
-	"context"
-
 	"github.com/spf13/cobra"
 
 	"github.com/trustattic/trustattic-cli/internal/action"
 	"github.com/trustattic/trustattic-cli/internal/cli"
 	"github.com/trustattic/trustattic-cli/internal/client"
 )
-
-func backupFetch(api *client.ClientWithResponses, slug string, params client.BackupGetParams) action.Fetch {
-	return func(ctx context.Context, pg *client.Pagination) ([]byte, int, error) {
-		params.Pagination = pg
-		return page(api.BackupGet(ctx, slug, &params))
-	}
-}
-
-func restoreFetch(api *client.ClientWithResponses, slug string, params client.RestoreGetParams) action.Fetch {
-	return func(ctx context.Context, pg *client.Pagination) ([]byte, int, error) {
-		params.Pagination = pg
-		return page(api.RestoreGet(ctx, slug, &params))
-	}
-}
 
 // NewBackupCommand builds `trustattic backup`: list and get.
 func NewBackupCommand() *cobra.Command {
@@ -51,7 +35,7 @@ func NewBackupCommand() *cobra.Command {
 			if status != "" {
 				params.Status = &status
 			}
-			return showAll(cmd, backupFetch(api, slug, params))
+			return showAll(cmd, action.BackupFetch(api, slug, params))
 		},
 	}
 	list.Flags().Var(&scheduleIDs, "schedule-id", "only backups made by this schedule (repeatable)")
@@ -71,7 +55,7 @@ func NewBackupCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showOne(cmd, backupFetch(api, slug, client.BackupGetParams{}), args[0])
+			return showOne(cmd, action.BackupFetch(api, slug, client.BackupGetParams{}), args[0])
 		},
 	})
 	return backup
@@ -94,7 +78,7 @@ func NewRestoreCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showAll(cmd, restoreFetch(api, slug, client.RestoreGetParams{
+			return showAll(cmd, action.RestoreFetch(api, slug, client.RestoreGetParams{
 				BackupId:           backupIDs.filter(),
 				RestoredResourceId: restoredResourceIDs.filter(),
 				OriginalResourceId: originalResourceIDs.filter(),
@@ -117,7 +101,7 @@ func NewRestoreCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			return showOne(cmd, restoreFetch(api, slug, client.RestoreGetParams{}), args[0])
+			return showOne(cmd, action.RestoreFetch(api, slug, client.RestoreGetParams{}), args[0])
 		},
 	})
 	return restore

@@ -152,7 +152,7 @@ func TestInit_LoadsHeaderAndProjects(t *testing.T) {
 	require.Contains(t, lines[0], "API ok")
 	require.Contains(t, frame(m), "thing-000")
 	require.Contains(t, frame(m), "thing-002")
-	require.Equal(t, []Query{{Page: 1, PerPage: 100}}, f.asked())
+	require.Equal(t, []Query{{Project: "shop", Page: 1, PerPage: 100}}, f.asked())
 }
 
 func TestHeader_NoCurrentProject(t *testing.T) {
@@ -265,7 +265,7 @@ func TestKeys_SlashKeyValueUsesAPIFilter(t *testing.T) {
 	press(m, tea.KeyEnter)
 	asked := f.asked()
 	require.Len(t, asked, 2)
-	require.Equal(t, Query{Page: 1, PerPage: 100, Filters: map[string]string{"status": "FAILED"}}, asked[1])
+	require.Equal(t, Query{Project: "shop", Page: 1, PerPage: 100, Filters: map[string]string{"status": "FAILED"}}, asked[1])
 	require.Contains(t, frame(m), "status=FAILED")
 
 	typ(m, "/bogus=1")
@@ -324,11 +324,11 @@ func TestSort_ByColumn(t *testing.T) {
 
 	typ(m, "s")
 	require.Contains(t, frame(m), "NAME▲")
-	require.Equal(t, Query{Page: 1, PerPage: 100, OrderField: "name"}, f.asked()[1])
+	require.Equal(t, Query{Project: "shop", Page: 1, PerPage: 100, OrderField: "name"}, f.asked()[1])
 
 	typ(m, "S")
 	require.Contains(t, frame(m), "NAME▼")
-	require.Equal(t, Query{Page: 1, PerPage: 100, OrderField: "name", Desc: true}, f.asked()[2])
+	require.Equal(t, Query{Project: "shop", Page: 1, PerPage: 100, OrderField: "name", Desc: true}, f.asked()[2])
 
 	typ(m, "s")
 	require.Contains(t, frame(m), "KIND▼")
@@ -352,12 +352,12 @@ func TestPaging_LoadsMoreNearTheEnd(t *testing.T) {
 	for range 5 {
 		press(m, tea.KeyDown)
 	}
-	require.Equal(t, []Query{{Page: 1, PerPage: 100}, {Page: 2, PerPage: 100}}, f.asked())
+	require.Equal(t, []Query{{Project: "shop", Page: 1, PerPage: 100}, {Project: "shop", Page: 2, PerPage: 100}}, f.asked())
 	require.Len(t, m.screen.rows, 200)
 
 	press(m, tea.KeyEnd)
 	press(m, tea.KeyEnd)
-	require.Equal(t, Query{Page: 3, PerPage: 100}, f.asked()[2])
+	require.Equal(t, Query{Project: "shop", Page: 3, PerPage: 100}, f.asked()[2])
 	require.Len(t, m.screen.rows, 250)
 
 	press(m, tea.KeyEnd)
@@ -388,7 +388,7 @@ func TestRefresh_EveryFiveSecondsOneAtATime(t *testing.T) {
 	_, second := m.Update(tickMsg{})
 	settle(m, first)
 	settle(m, second)
-	require.Equal(t, []Query{{Page: 1, PerPage: 100}, {Page: 1, PerPage: 100}}, f.asked(), "one request in flight at a time")
+	require.Equal(t, []Query{{Project: "shop", Page: 1, PerPage: 100}, {Project: "shop", Page: 1, PerPage: 100}}, f.asked(), "one request in flight at a time")
 
 	typ(m, ":")
 	m.screen.lastAttempt = time.Now().Add(-6 * time.Second)
@@ -408,7 +408,7 @@ func TestRefresh_AsksForTheRowsLoaded(t *testing.T) {
 
 	m.screen.lastAttempt = time.Now().Add(-6 * time.Second)
 	send(m, tickMsg{})
-	require.Equal(t, Query{Page: 1, PerPage: 200}, f.asked()[2])
+	require.Equal(t, Query{Project: "shop", Page: 1, PerPage: 200}, f.asked()[2])
 	require.Len(t, m.screen.rows, 200)
 }
 

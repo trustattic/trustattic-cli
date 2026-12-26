@@ -2,8 +2,6 @@ package commands
 
 import (
 	"fmt"
-	"io"
-	"net/http"
 	"os"
 	"strings"
 
@@ -54,16 +52,6 @@ func scoped(project string) (*client.ClientWithResponses, string, error) {
 		return nil, "", fmt.Errorf("%w: no project set: pass --project or run `trustattic use <project>`", cli.ErrUsage)
 	}
 	return api, project, nil
-}
-
-// page turns the answer of a plain client call into what an action.Fetch returns.
-func page(resp *http.Response, err error) ([]byte, int, error) {
-	if err != nil {
-		return nil, 0, err
-	}
-	defer resp.Body.Close()
-	body, err := io.ReadAll(resp.Body)
-	return body, resp.StatusCode, err
 }
 
 // show prints a body in the format --output asks for.

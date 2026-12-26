@@ -1,7 +1,6 @@
 package commands
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 
@@ -32,10 +31,7 @@ func NewAccountCommand() *cobra.Command {
 				kind := client.AccountType(accountType)
 				params.Type = &kind
 			}
-			return showAll(cmd, func(ctx context.Context, pg *client.Pagination) ([]byte, int, error) {
-				params.Pagination = pg
-				return page(api.AccountGet(ctx, &params))
-			})
+			return showAll(cmd, action.AccountFetch(api, params))
 		},
 	}
 	list.Flags().StringVar(&accountType, "type", "", "only accounts of this type: USER or SERVICE_ACCOUNT")
@@ -69,14 +65,14 @@ func NewTokenCommand() *cobra.Command {
 				}
 				id = person.Account.Id
 			}
-			resp, err := api.AccountTokensGetWithResponse(cmd.Context(), id, &client.AccountTokensGetParams{})
+			body, status, err := action.TokenFetch(api, id)(cmd.Context(), nil)
 			if err != nil {
 				return fmt.Errorf("list tokens: %w", err)
 			}
-			if err := cli.CheckStatus(resp.StatusCode(), resp.Body); err != nil {
+			if err := cli.CheckStatus(status, body); err != nil {
 				return fmt.Errorf("list tokens: %w", err)
 			}
-			return show(cmd, resp.Body)
+			return show(cmd, body)
 		},
 	}
 	list.Flags().StringVar(&accountID, "account-id", "", "the account whose tokens to list")
