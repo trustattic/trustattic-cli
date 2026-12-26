@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/trustattic/trustattic-cli/internal/action"
@@ -220,7 +221,7 @@ func runsView(api client.ClientWithResponsesInterface) View {
 }
 
 func backupsView(api client.ClientWithResponsesInterface) View {
-	// runs maps a project and a short run id to the full id, so a refresh does not list the backups again.
+	// runs maps a project and a short run id to its lookup, so a refresh does not list the backups again; a run with no backup yet is looked up again after a minute.
 	var runs sync.Map
 	return View{
 		Name:   "backups",
@@ -237,20 +238,24 @@ func backupsView(api client.ClientWithResponsesInterface) View {
 		Filters: []string{"schedule_id", "resource_id", "connection_id", "run_id", "backup_type", "status"},
 		Fetch: inProject(func(ctx context.Context, q Query) (Page, error) {
 			if run := q.Filters["run_id"]; run != "" && uuid.Validate(run) != nil {
-				id, known := runs.Load(q.Project + "/" + run)
-				if !known {
+				lookup, _ := runs.Load(q.Project + "/" + run)
+				known, _ := lookup.(runLookup)
+				if known.id == "" {
+					if time.Now().Before(known.retryAt) {
+						return Page{}, nil
+					}
 					found, err := fullRunID(ctx, api, q.Project, run)
 					if err != nil {
 						return Page{}, err
 					}
+					known = runLookup{id: found, retryAt: time.Now().Add(time.Minute)}
+					runs.Store(q.Project+"/"+run, known)
 					if found == "" {
 						return Page{}, nil
 					}
-					runs.Store(q.Project+"/"+run, found)
-					id = found
 				}
 				q.Filters = maps.Clone(q.Filters)
-				q.Filters["run_id"] = id.(string)
+				q.Filters["run_id"] = known.id
 			}
 			return listPage(ctx, q, action.BackupFetch(api, q.Project, client.BackupGetParams{}, withFilters(q.Filters)))
 		}),
@@ -277,6 +282,11 @@ func backupsView(api client.ClientWithResponsesInterface) View {
 			return map[string]string{"restore": reason}
 		},
 	}
+}
+
+type runLookup struct {
+	id      string
+	retryAt time.Time
 }
 
 // fullRunID is the UUID of the run a schedule's history names by its short form (leading and trailing 0 and - cut); empty when no backup has it.

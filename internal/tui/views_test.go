@@ -318,6 +318,25 @@ func TestBackupsView_LooksUpAShortRunOnce(t *testing.T) {
 	require.Equal(t, 1, lookups, "every refresh would list all the backups again")
 }
 
+func TestBackupsView_LooksUpAShortRunWithoutBackupsOnce(t *testing.T) {
+	api, platform := fullAPI(t)
+	backups := viewNamed(t, api, "backups")
+
+	for range 2 {
+		page, err := backups.Fetch(context.Background(), Query{Project: "shop", Page: 1, PerPage: 100, Filters: map[string]string{"run_id": "ffffff"}})
+		require.NoError(t, err)
+		require.Empty(t, page.Rows)
+	}
+
+	lookups := 0
+	for _, r := range platform.requests() {
+		if r.Path == "/project/shop/backup" {
+			lookups++
+		}
+	}
+	require.Equal(t, 1, lookups, "a run with no backup would list every backup of the project on each refresh")
+}
+
 func TestActivityView_ProjectAnswerThatIsNotJSON(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/plain")
