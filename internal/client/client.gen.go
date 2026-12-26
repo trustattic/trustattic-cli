@@ -1010,6 +1010,9 @@ type TransferSettings struct {
 
 	// Region Destination region of a copy of each backup, a provider region such as `eu-central-1`. Saving is refused when a backup type is not listed in `copyable_backup_type` of the external types, or when every selected `provider_regions` entry is this region. Each backup of a run is copied to this region and the copy is shown in `copies` of the backup. Retention deletes the copies of a backup with it, and keeps a backup while one of its copies is PENDING or RUNNING.
 	Region *string `json:"region,omitempty"`
+
+	// Vault Backup vault that receives the copy, as the provider names it (an AWS Backup vault ARN). Needs `region`. The vault is in the account of the source connection. Vault copies expire with the schedule's `retention.days`. A locked vault needs `retention.days` inside its lock range.
+	Vault *string `json:"vault,omitempty"`
 }
 
 // AccountId defines model for AccountId.
