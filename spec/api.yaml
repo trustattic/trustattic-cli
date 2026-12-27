@@ -784,6 +784,8 @@ components:
                 destination_region:
                     description: Provider region the copy is made in, such as `eu-central-1`.
                     type: string
+                lock:
+                    $ref: '#/components/schemas/VaultLock'
                 reason:
                     description: Why the copy FAILED or was SKIPPED. Absent otherwise.
                     type: string
@@ -1783,6 +1785,22 @@ components:
                 vault:
                     description: Backup vault that receives the copy, as the provider names it (an AWS Backup vault ARN). Needs `region`. The vault is in the account of the source connection. Vault copies expire with the schedule's `retention.days`. A locked vault needs `retention.days` inside its lock range.
                     type: string
+            type: object
+        VaultLock:
+            description: The lock of the destination vault as read when the copy was made. The copy has a lock only when a locked vault was read; it has none when it goes to no vault, the vault could not be read or it is not locked.
+            properties:
+                locked:
+                    type: boolean
+                max_retention_days:
+                    description: Longest retention the vault accepts. Absent when the vault sets none.
+                    format: int64
+                    type: integer
+                min_retention_days:
+                    description: Shortest retention the vault accepts. Absent when the vault sets none.
+                    format: int64
+                    type: integer
+            required:
+                - locked
             type: object
 info:
     title: BKP API

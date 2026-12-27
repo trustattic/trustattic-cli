@@ -373,6 +373,9 @@ type BackupRegionCopy struct {
 	// DestinationRegion Provider region the copy is made in, such as `eu-central-1`.
 	DestinationRegion string `json:"destination_region"`
 
+	// Lock The lock of the destination vault as read when the copy was made. The copy has a lock only when a locked vault was read; it has none when it goes to no vault, the vault could not be read or it is not locked.
+	Lock *VaultLock `json:"lock,omitempty"`
+
 	// Reason Why the copy FAILED or was SKIPPED. Absent otherwise.
 	Reason *string `json:"reason,omitempty"`
 
@@ -1013,6 +1016,17 @@ type TransferSettings struct {
 
 	// Vault Backup vault that receives the copy, as the provider names it (an AWS Backup vault ARN). Needs `region`. The vault is in the account of the source connection. Vault copies expire with the schedule's `retention.days`. A locked vault needs `retention.days` inside its lock range.
 	Vault *string `json:"vault,omitempty"`
+}
+
+// VaultLock The lock of the destination vault as read when the copy was made. The copy has a lock only when a locked vault was read; it has none when it goes to no vault, the vault could not be read or it is not locked.
+type VaultLock struct {
+	Locked bool `json:"locked"`
+
+	// MaxRetentionDays Longest retention the vault accepts. Absent when the vault sets none.
+	MaxRetentionDays *int64 `json:"max_retention_days,omitempty"`
+
+	// MinRetentionDays Shortest retention the vault accepts. Absent when the vault sets none.
+	MinRetentionDays *int64 `json:"min_retention_days,omitempty"`
 }
 
 // AccountId defines model for AccountId.
