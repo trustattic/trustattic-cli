@@ -363,9 +363,13 @@ type BackupCopy struct {
 	StatusDetails *BackupStatusDetails `json:"status_details,omitempty"`
 }
 
-// BackupCopyInput Where to copy a backup; bucket is required
+// BackupCopyInput Where to copy a backup; exactly one of region or bucket
 type BackupCopyInput struct {
+	// Bucket Exports the backup to this bucket.
 	Bucket *string `json:"bucket,omitempty"`
+
+	// Region Provider region to copy the backup to, such as `eu-central-1`. Not the region of the backup.
+	Region *string `json:"region,omitempty"`
 }
 
 // BackupDatabaseRestoreRequest defines model for BackupDatabaseRestoreRequest.
@@ -1221,7 +1225,7 @@ type AccountObtainRequest = AccountObtainInput
 // AccountRequest defines model for AccountRequest.
 type AccountRequest = AccountInput
 
-// BackupCopyRequest Where to copy a backup; bucket is required
+// BackupCopyRequest Where to copy a backup; exactly one of region or bucket
 type BackupCopyRequest = BackupCopyInput
 
 // BackupHoldRequest defines model for BackupHoldRequest.

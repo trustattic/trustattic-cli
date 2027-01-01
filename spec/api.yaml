@@ -778,9 +778,14 @@ components:
                 - restorable
             type: object
         BackupCopyInput:
-            description: Where to copy a backup; bucket is required
+            description: Where to copy a backup; exactly one of region or bucket
             properties:
                 bucket:
+                    description: Exports the backup to this bucket.
+                    minLength: 1
+                    type: string
+                region:
+                    description: Provider region to copy the backup to, such as `eu-central-1`. Not the region of the backup.
                     minLength: 1
                     type: string
             type: object
@@ -2354,7 +2359,9 @@ paths:
                 - backup
         post:
             description: |
-                Warning: this writes backup data to a bucket of the customer and costs money.
+                Give exactly one target: `region` makes a restorable copy of the backup in another region of the same account, `bucket` exports it to a bucket of yours as files that cannot be restored. Giving none or both is refused with 400.
+                A region copy is refused with 400 when the backup is not AVAILABLE, its type cannot be copied, or the region is the backup's own. A region that has a pending, running or finished copy answers 202 with that copy and starts nothing; a FAILED copy starts a new attempt.
+                Warning: a copy writes backup data to another region or to a bucket of the customer and costs money.
             operationId: BackupCopyPost
             parameters:
                 - $ref: '#/components/parameters/AuthHeader'
@@ -2376,7 +2383,7 @@ paths:
                     $ref: '#/components/responses/404NotFound'
                 "500":
                     $ref: '#/components/responses/500InternalServerError'
-            summary: Copy backup to a bucket
+            summary: Copy a backup to a region or a bucket
             tags:
                 - backup
     /project/{project_slug}/backup/{backup_id}/hold:
