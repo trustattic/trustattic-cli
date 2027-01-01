@@ -1288,6 +1288,12 @@ type AccountPutObtainParams struct {
 	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
 }
 
+// AccountDeleteParams defines parameters for AccountDelete.
+type AccountDeleteParams struct {
+	XAuthToken AuthHeader     `json:"X-Auth-Token"`
+	XRequestID *TracingHeader `json:"X-Request-ID,omitempty"`
+}
+
 // AccountPutParams defines parameters for AccountPut.
 type AccountPutParams struct {
 	XAuthToken AuthHeader     `json:"X-Auth-Token"`
@@ -1950,6 +1956,9 @@ type ClientInterface interface {
 
 	AccountPutObtain(ctx context.Context, params *AccountPutObtainParams, body AccountPutObtainJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// AccountDelete request
+	AccountDelete(ctx context.Context, accountId AccountId, params *AccountDeleteParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// AccountPutWithBody request with any body
 	AccountPutWithBody(ctx context.Context, accountId AccountId, params *AccountPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -2140,6 +2149,18 @@ func (c *Client) AccountPutObtainWithBody(ctx context.Context, params *AccountPu
 
 func (c *Client) AccountPutObtain(ctx context.Context, params *AccountPutObtainParams, body AccountPutObtainJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewAccountPutObtainRequest(c.Server, params, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) AccountDelete(ctx context.Context, accountId AccountId, params *AccountDeleteParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewAccountDeleteRequest(c.Server, accountId, params)
 	if err != nil {
 		return nil, err
 	}
@@ -2951,6 +2972,64 @@ func NewAccountPutObtainRequestWithBody(server string, params *AccountPutObtainP
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	if params != nil {
+
+		var headerParam0 string
+
+		headerParam0, err = runtime.StyleParamWithLocation("simple", false, "X-Auth-Token", runtime.ParamLocationHeader, params.XAuthToken)
+		if err != nil {
+			return nil, err
+		}
+
+		req.Header.Set("X-Auth-Token", headerParam0)
+
+		if params.XRequestID != nil {
+			var headerParam1 string
+
+			headerParam1, err = runtime.StyleParamWithLocation("simple", false, "X-Request-ID", runtime.ParamLocationHeader, *params.XRequestID)
+			if err != nil {
+				return nil, err
+			}
+
+			req.Header.Set("X-Request-ID", headerParam1)
+		}
+
+	}
+
+	return req, nil
+}
+
+// NewAccountDeleteRequest generates requests for AccountDelete
+func NewAccountDeleteRequest(server string, accountId AccountId, params *AccountDeleteParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "account_id", runtime.ParamLocationPath, accountId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/account/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	if params != nil {
 
@@ -6085,6 +6164,9 @@ type ClientWithResponsesInterface interface {
 
 	AccountPutObtainWithResponse(ctx context.Context, params *AccountPutObtainParams, body AccountPutObtainJSONRequestBody, reqEditors ...RequestEditorFn) (*AccountPutObtainResp, error)
 
+	// AccountDeleteWithResponse request
+	AccountDeleteWithResponse(ctx context.Context, accountId AccountId, params *AccountDeleteParams, reqEditors ...RequestEditorFn) (*AccountDeleteResp, error)
+
 	// AccountPutWithBodyWithResponse request with any body
 	AccountPutWithBodyWithResponse(ctx context.Context, accountId AccountId, params *AccountPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AccountPutResp, error)
 
@@ -6300,6 +6382,32 @@ func (r AccountPutObtainResp) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r AccountPutObtainResp) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type AccountDeleteResp struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON400      *N400BadRequest
+	JSON401      *N401Unauthorized
+	JSON403      *N403Forbidden
+	JSON409      *N409Conflict
+	JSON500      *N500InternalServerError
+}
+
+// Status returns HTTPResponse.Status
+func (r AccountDeleteResp) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r AccountDeleteResp) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -7320,6 +7428,15 @@ func (c *ClientWithResponses) AccountPutObtainWithResponse(ctx context.Context, 
 	return ParseAccountPutObtainResp(rsp)
 }
 
+// AccountDeleteWithResponse request returning *AccountDeleteResp
+func (c *ClientWithResponses) AccountDeleteWithResponse(ctx context.Context, accountId AccountId, params *AccountDeleteParams, reqEditors ...RequestEditorFn) (*AccountDeleteResp, error) {
+	rsp, err := c.AccountDelete(ctx, accountId, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseAccountDeleteResp(rsp)
+}
+
 // AccountPutWithBodyWithResponse request with arbitrary body returning *AccountPutResp
 func (c *ClientWithResponses) AccountPutWithBodyWithResponse(ctx context.Context, accountId AccountId, params *AccountPutParams, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*AccountPutResp, error) {
 	rsp, err := c.AccountPutWithBody(ctx, accountId, params, contentType, body, reqEditors...)
@@ -7928,6 +8045,60 @@ func ParseAccountPutObtainResp(rsp *http.Response) (*AccountPutObtainResp, error
 			return nil, err
 		}
 		response.JSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest N409Conflict
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 500:
+		var dest N500InternalServerError
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON500 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseAccountDeleteResp parses an HTTP response from a AccountDeleteWithResponse call
+func ParseAccountDeleteResp(rsp *http.Response) (*AccountDeleteResp, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &AccountDeleteResp{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest N400BadRequest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest N401Unauthorized
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest N403Forbidden
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
 		var dest N409Conflict

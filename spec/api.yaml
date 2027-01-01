@@ -1924,6 +1924,29 @@ paths:
             tags:
                 - account
     /account/{account_id}:
+        delete:
+            description: Deletes a service account you own, together with its tokens and project access. A user account cannot be deleted (400), neither can a service account that owns other accounts (400) or is the last project manager of a project (409). Its tokens stop authenticating at once.
+            operationId: AccountDelete
+            parameters:
+                - $ref: '#/components/parameters/AuthHeader'
+                - $ref: '#/components/parameters/TracingHeader'
+                - $ref: '#/components/parameters/AccountId'
+            responses:
+                "204":
+                    description: Service account deleted successfully
+                "400":
+                    $ref: '#/components/responses/400BadRequest'
+                "401":
+                    $ref: '#/components/responses/401Unauthorized'
+                "403":
+                    $ref: '#/components/responses/403Forbidden'
+                "409":
+                    $ref: '#/components/responses/409Conflict'
+                "500":
+                    $ref: '#/components/responses/500InternalServerError'
+            summary: Delete a service account
+            tags:
+                - account
         put:
             operationId: AccountPut
             parameters:
