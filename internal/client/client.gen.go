@@ -443,7 +443,7 @@ type BackupRestore struct {
 // BackupRestoreStatus QUEUED until the provider is asked to restore, IN_PROGRESS once it accepted the request and the resource is not up yet, then AVAILABLE or FAILED.
 type BackupRestoreStatus string
 
-// BackupSettings `retention` is optional. When omitted, backups created by this schedule are never deleted automatically and no retention job runs. When set, `days` is required and `amount` additionally caps the number of backups kept; `amount` without `days` is rejected.
+// BackupSettings `retention` is optional. When omitted, backups created by this schedule are never deleted automatically and no retention job runs. When set, it needs `days`, `amount` or both: `days` deletes backups older than that, `amount` keeps the newest N. A vault copy with a locked vault still needs `days`.
 type BackupSettings struct {
 	BackupType BackupTypeSettings         `json:"backup_type"`
 	Retention  *ScheduleRetentionSettings `json:"retention,omitempty"`
@@ -933,7 +933,7 @@ type ScheduleRetentionSettings struct {
 	Amount *int `json:"amount,omitempty"`
 
 	// Days Delete backups older than this many days.
-	Days int `json:"days"`
+	Days *int `json:"days,omitempty"`
 }
 
 // ScheduleSelector Combine any criteria to select resources. Different fields must all match (AND); values within each list are alternatives (OR), except tags, whose entries must all match. Omitted or empty lists do not filter.
@@ -956,7 +956,7 @@ type ScheduleSelector struct {
 
 // ScheduleSettings defines model for ScheduleSettings.
 type ScheduleSettings struct {
-	// Backup `retention` is optional. When omitted, backups created by this schedule are never deleted automatically and no retention job runs. When set, `days` is required and `amount` additionally caps the number of backups kept; `amount` without `days` is rejected.
+	// Backup `retention` is optional. When omitted, backups created by this schedule are never deleted automatically and no retention job runs. When set, it needs `days`, `amount` or both: `days` deletes backups older than that, `amount` keeps the newest N. A vault copy with a locked vault still needs `days`.
 	Backup *BackupSettings `json:"backup,omitempty"`
 
 	// Transfer `database_dump` exports each run's database snapshot to the object storage bucket. It needs a `backup` task whose every `backup_type` is `DATABASE_SNAPSHOT`.

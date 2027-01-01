@@ -894,7 +894,7 @@ components:
                 - FAILED
             type: string
         BackupSettings:
-            description: '`retention` is optional. When omitted, backups created by this schedule are never deleted automatically and no retention job runs. When set, `days` is required and `amount` additionally caps the number of backups kept; `amount` without `days` is rejected.'
+            description: '`retention` is optional. When omitted, backups created by this schedule are never deleted automatically and no retention job runs. When set, it needs `days`, `amount` or both: `days` deletes backups older than that, `amount` keeps the newest N. A vault copy with a locked vault still needs `days`.'
             properties:
                 backup_type:
                     $ref: '#/components/schemas/BackupTypeSettings'
@@ -1655,6 +1655,8 @@ components:
                 - settings
             type: object
         ScheduleRetentionSettings:
+            additionalProperties: false
+            minProperties: 1
             properties:
                 amount:
                     description: Keep at most this many of the newest backups.
@@ -1664,8 +1666,6 @@ components:
                     description: Delete backups older than this many days.
                     minimum: 1
                     type: integer
-            required:
-                - days
             type: object
         ScheduleSelector:
             additionalProperties: false
