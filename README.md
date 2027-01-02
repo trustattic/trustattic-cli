@@ -152,7 +152,7 @@ Projects, members, accounts and tokens:
 | `member invite <email> --permission <name>...` | `member set <account-id> --permission <name>...` replaces them |
 | `account create <name> --scope <slug>=<permission>,<permission>...` | a service account, with its permissions per project |
 | `account update [account-id] [--name] [--email] [--scope ...]` | your own profile by default; a scope with no permissions clears that project |
-| `token create --expire-at <2027-01-31 or RFC 3339> [--name] [--account-id]` | the key is in the answer and never again |
+| `token create --expire-at <2027-01-31 or RFC 3339> [--name] [--account-id]` | the key is in the answer and never again; a date is its start in UTC |
 
 `permission list` shows the names a permission can have. Leaving a project needs `project/manage`, as the API says.
 In the app, `n` makes a new item (on the members screen it invites), `e` edits the row, `l` leaves the project on the members screen, and `ctrl+d` removes a member or revokes a token; permissions and projects are picked from lists. A new token's key is shown once, and `c` copies it.

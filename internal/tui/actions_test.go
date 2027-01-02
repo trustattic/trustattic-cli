@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
@@ -482,6 +483,12 @@ func TestForms_NewTokenShowsTheKeyOnceAndCopiesIt(t *testing.T) {
 	require.NotContains(t, frame(m), "tt_secret_key", "the key is shown once")
 	_, cmd = m.Update(tea.KeyPressMsg{Code: 'c', Text: "c"})
 	require.Nil(t, cmd, "nothing is left to copy")
+}
+
+func TestTokenSteps_ChoicesAreDatesInUTC(t *testing.T) {
+	now := time.Date(2027, 1, 1, 20, 0, 0, 0, time.FixedZone("west", -8*60*60))
+
+	require.Equal(t, "2027-02-01", tokenSteps(now)[0].Fields[1].Choices[0].Value, "it is already January 2 in UTC")
 }
 
 func TestForms_RevokeATokenAsksForTheName(t *testing.T) {

@@ -66,7 +66,7 @@ func accessScopes(projects, permissions string) []string {
 // tokenSteps asks for the name and the end of a token.
 func tokenSteps(now time.Time) []Step {
 	after := func(label string, days int) Choice {
-		end := now.AddDate(0, 0, days).Format(time.DateOnly)
+		end := now.UTC().AddDate(0, 0, days).Format(time.DateOnly)
 		return Choice{"In " + label + ", on " + end, end}
 	}
 	return []Step{
@@ -75,7 +75,7 @@ func tokenSteps(now time.Time) []Step {
 			{Key: "expires", Prompt: "Expires", Choices: []Choice{after("30 days", 30), after("90 days", 90), after("one year", 365), {"On another date", customDate}}},
 		}},
 		{Title: "Date", Skip: func(a Answers) bool { return a.one("expires") != customDate }, Fields: []Field{
-			{Key: "date", Prompt: "Expires on", Help: "Such as 2027-01-31 or 2027-01-31T12:00:00Z", Required: true, Refuse: func(answer string) string {
+			{Key: "date", Prompt: "Expires on", Help: "Such as 2027-01-31 (its start in UTC) or 2027-01-31T12:00:00Z", Required: true, Refuse: func(answer string) string {
 				if _, err := action.ParseExpiry(answer); err != nil {
 					return "write a date as 2027-01-31"
 				}

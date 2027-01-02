@@ -423,12 +423,12 @@ func UpdateAccount(ctx context.Context, api client.ClientWithResponsesInterface,
 	return resp.Body, nil
 }
 
-// ParseExpiry reads the moment a token stops working: RFC 3339, or a date, which is its start in the local time zone.
+// ParseExpiry reads the moment a token stops working: RFC 3339, or a date, which is its start in UTC.
 func ParseExpiry(s string) (time.Time, error) {
 	if t, err := time.Parse(time.RFC3339, s); err == nil {
 		return t, nil
 	}
-	t, err := time.ParseInLocation(time.DateOnly, s, time.Local)
+	t, err := time.ParseInLocation(time.DateOnly, s, time.UTC)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("%w: expiry %q is neither a time like 2027-01-31T00:00:00Z nor a date like 2027-01-31", cli.ErrUsage, s)
 	}

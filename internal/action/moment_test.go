@@ -8,6 +8,12 @@ import (
 	"github.com/trustattic/trustattic-cli/internal/cli"
 )
 
+func TestParseExpiryDateIsUTC(t *testing.T) {
+	got, err := ParseExpiry("2027-01-31")
+	require.NoError(t, err)
+	require.Equal(t, time.Date(2027, 1, 31, 0, 0, 0, 0, time.UTC), got)
+}
+
 func TestParseMoment(t *testing.T) {
 	for given, want := range map[string][2]time.Time{
 		"2026-12-31":           {time.Date(2026, 12, 31, 0, 0, 0, 0, time.Local), time.Date(2027, 1, 1, 0, 0, 0, -1, time.Local)},

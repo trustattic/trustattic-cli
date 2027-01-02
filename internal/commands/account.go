@@ -172,7 +172,7 @@ func NewTokenCommand() *cobra.Command {
 		},
 	}
 	create.Flags().StringVar(&name, "name", "", "the token's name (default: the API makes one)")
-	create.Flags().StringVar(&expireAt, "expire-at", "", "when the token stops working: 2027-01-31 or 2027-01-31T12:00:00Z")
+	create.Flags().StringVar(&expireAt, "expire-at", "", "when the token stops working: 2027-01-31 (its start in UTC) or 2027-01-31T12:00:00Z")
 	token.AddCommand(create)
 
 	revoke := &cobra.Command{
