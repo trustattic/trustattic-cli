@@ -140,17 +140,22 @@ func putSchedule(ctx context.Context, api client.ClientWithResponsesInterface, s
 
 // SetScheduleStatus sends the schedule back as the API gave it, with only its status changed, so fields the CLI does not know are kept.
 func SetScheduleStatus(ctx context.Context, api client.ClientWithResponsesInterface, slug string, id uuid.UUID, status client.ScheduleStatus) error {
+	_, err := SetScheduleStatusBody(ctx, api, slug, id, status)
+	return err
+}
+
+// SetScheduleStatusBody is SetScheduleStatus and returns the schedule body the API answers with.
+func SetScheduleStatusBody(ctx context.Context, api client.ClientWithResponsesInterface, slug string, id uuid.UUID, status client.ScheduleStatus) ([]byte, error) {
 	schedule, err := readSchedule(ctx, api, slug, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	schedule["status"] = json.RawMessage(strconv.Quote(string(status)))
 	body, err := json.Marshal(schedule)
 	if err != nil {
-		return fmt.Errorf("encode schedule: %w", err)
+		return nil, fmt.Errorf("encode schedule: %w", err)
 	}
-	_, err = putSchedule(ctx, api, slug, id, body)
-	return err
+	return putSchedule(ctx, api, slug, id, body)
 }
 
 // DeleteSchedule deletes a schedule that has never run; the API answers 409 for one that has.

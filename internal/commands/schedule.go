@@ -201,8 +201,12 @@ func NewScheduleCommand() *cobra.Command {
 			if err := confirm(cmd, action.Get("schedule.pause"), yesPause, "Pause schedule "+args[0]+"?", ""); err != nil {
 				return err
 			}
-			if err := action.SetScheduleStatus(cmd.Context(), api, slug, id, client.DISABLED); err != nil {
+			body, err := action.SetScheduleStatusBody(cmd.Context(), api, slug, id, client.DISABLED)
+			if err != nil {
 				return err
+			}
+			if cmd.Flags().Changed("output") {
+				return show(cmd, body)
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Schedule %s paused.\n", args[0])
 			return nil
@@ -225,8 +229,12 @@ func NewScheduleCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := action.SetScheduleStatus(cmd.Context(), api, slug, id, client.ENABLED); err != nil {
+			body, err := action.SetScheduleStatusBody(cmd.Context(), api, slug, id, client.ENABLED)
+			if err != nil {
 				return err
+			}
+			if cmd.Flags().Changed("output") {
+				return show(cmd, body)
 			}
 			fmt.Fprintf(cmd.OutOrStdout(), "Schedule %s resumed.\n", args[0])
 			return nil

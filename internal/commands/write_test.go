@@ -187,6 +187,32 @@ func TestSchedulePauseResume_SendTheWholeScheduleBack(t *testing.T) {
 	}
 }
 
+func TestSchedulePauseResume_PrintJSONWhenRequested(t *testing.T) {
+	path := "/project/acme/schedule/" + id1
+	for name, tc := range map[string]struct {
+		args  string
+		flags []string
+	}{
+		"pause":  {"pause", []string{"--yes"}},
+		"resume": {"resume", nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			writable(t, map[string]answer{
+				"GET /project/acme/schedule":   {200, envelope(scheduleDoc)},
+				"GET /project/acme/connection": {200, envelope()},
+				"PUT " + path:                  {202, scheduleDoc},
+			})
+			args := append([]string{"schedule", tc.args, id1, "--project", "acme"}, tc.flags...)
+			out, _, err := run(t, context.Background(), noTerminal(t), append(args, "-o", "json")...)
+			require.NoError(t, err)
+
+			var got map[string]any
+			require.NoError(t, json.Unmarshal([]byte(out), &got), out)
+			require.Equal(t, id1, got["id"])
+		})
+	}
+}
+
 func TestSchedulePause_AsksAndResumeDoesNot(t *testing.T) {
 	routes := map[string]answer{
 		"GET /project/acme/schedule":        {200, envelope(scheduleDoc)},
