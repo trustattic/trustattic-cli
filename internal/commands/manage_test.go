@@ -68,12 +68,32 @@ func TestProjectUpdate_SendsOnlyWhatIsGiven(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			calls := writable(t, map[string]answer{"PUT /project/acme": {202, `{}`}})
-			args := append([]string{"project", "update", "acme"}, tc.args...)
+			args := append([]string{"project", "update", "acme", "--yes"}, tc.args...)
 
 			_, err := execute(t, args...)
 
 			require.NoError(t, err)
 			require.JSONEq(t, tc.body, changes(*calls)[0].Body)
+		})
+	}
+}
+
+func TestProjectUpdateAndMemberSet_AskFirst(t *testing.T) {
+	for question, args := range map[string][]string{
+		"Update project acme?":                       {"project", "update", "acme", "--name", "Acme 2"},
+		"Replace permissions of member " + id2 + "?": {"member", "set", id2, "--permission", "project/view", "--project", "acme"},
+	} {
+		t.Run(question, func(t *testing.T) {
+			calls := writable(t, map[string]answer{})
+
+			_, _, err := run(t, context.Background(), noTerminal(t), args...)
+			require.Equal(t, 2, cli.ExitCode(err))
+			require.Contains(t, err.Error(), "--yes")
+
+			_, errOut, err := run(t, context.Background(), strings.NewReader("n\n"), args...)
+			require.Equal(t, 2, cli.ExitCode(err))
+			require.Contains(t, errOut, question)
+			require.Empty(t, changes(*calls))
 		})
 	}
 }
@@ -110,7 +130,7 @@ func TestMemberInvite_NeedsAPermission(t *testing.T) {
 func TestMemberSet_ReplacesThePermissions(t *testing.T) {
 	calls := writable(t, map[string]answer{"PUT /project/acme/account/" + id2: {200, accountDoc(id2, "Max", "USER")}})
 
-	_, err := execute(t, "member", "set", id2, "--permission", "project/view", "--project", "acme")
+	_, err := execute(t, "member", "set", id2, "--permission", "project/view", "--project", "acme", "--yes")
 
 	require.NoError(t, err)
 	got := changes(*calls)

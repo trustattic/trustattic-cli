@@ -288,6 +288,9 @@ func TestForms_EditProjectOffersTheCurrentValues(t *testing.T) {
 	require.Contains(t, footer(m), "Shop")
 	answer(m, "Store")
 	press(m, tea.KeyEnter)
+	require.Contains(t, footer(m), `Edit project "Shop" (Store)?`)
+	require.Empty(t, platform.changes(), "nothing is sent before the yes")
+	typ(m, "y")
 
 	got := platform.changes()
 	require.Len(t, got, 1)
@@ -332,6 +335,9 @@ func TestForms_SetThePermissionsOfAMember(t *testing.T) {
 	typ(m, "e")
 	require.Contains(t, footer(m), "project/manage", "the current permissions are offered")
 	press(m, tea.KeyEnter)
+	require.Contains(t, footer(m), "[y]es / [N]o")
+	require.Empty(t, platform.changes(), "nothing is sent before the yes")
+	typ(m, "y")
 
 	got := platform.changes()
 	require.Len(t, got, 1)

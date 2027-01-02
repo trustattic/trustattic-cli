@@ -17,6 +17,7 @@ import (
 // NewProjectCommand builds `trustattic project`: list, get, create and update.
 func NewProjectCommand() *cobra.Command {
 	var name, logoURL string
+	var yes bool
 	project := group("project", "Projects")
 	project.AddCommand(&cobra.Command{
 		Use:   "list",
@@ -98,6 +99,9 @@ func NewProjectCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := confirm(cmd, action.Get("project.update"), yes, "Update project "+slug+"?", ""); err != nil {
+				return err
+			}
 			body, err := action.UpdateProject(cmd.Context(), api, slug, client.ProjectInput{Name: action.Optional(name), LogoUrl: action.Optional(logoURL)})
 			if err != nil {
 				return err
@@ -107,6 +111,7 @@ func NewProjectCommand() *cobra.Command {
 	}
 	update.Flags().StringVar(&name, "name", "", "the new name")
 	update.Flags().StringVar(&logoURL, "logo-url", "", "address of the project's logo")
+	update.Flags().BoolVar(&yes, "yes", false, "update without asking")
 	project.AddCommand(update)
 	return project
 }
@@ -171,6 +176,9 @@ func NewMemberCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := confirm(cmd, action.Get("member.set"), yes, "Replace permissions of member "+id.String()+"?", ""); err != nil {
+				return err
+			}
 			body, err := action.SetMemberPermissions(cmd.Context(), api, slug, id, permissions)
 			if err != nil {
 				return err
@@ -179,6 +187,7 @@ func NewMemberCommand() *cobra.Command {
 		},
 	}
 	set.Flags().StringSliceVar(&permissions, "permission", nil, "a permission to give, such as project/manage (repeatable)")
+	set.Flags().BoolVar(&yes, "yes", false, "set without asking")
 	member.AddCommand(set)
 
 	remove := &cobra.Command{

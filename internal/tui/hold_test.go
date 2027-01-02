@@ -25,6 +25,10 @@ func TestHold_AsksForAReasonAndHolds(t *testing.T) {
 			fill(m, reason)
 		}
 		press(m, tea.KeyEnter)
+		require.Contains(t, footer(m), "[y]es / [N]o")
+		require.NotContains(t, footer(m), "()", "no reason leaves no empty brackets")
+		require.Empty(t, platform.changes(), "nothing is sent before the yes")
+		typ(m, "y")
 
 		got := platform.changes()
 		require.Len(t, got, 1)

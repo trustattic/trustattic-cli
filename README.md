@@ -137,8 +137,10 @@ Actions on what exists:
 | `schedule resume <id>` | no |
 | `backup restore <id> [--advanced field=value]` | yes |
 | `backup copy <id> --bucket <name>` | yes: it writes the backup to a bucket of yours and costs money |
-| `backup hold <id> [--reason]` | no; on a held backup it changes the reason |
+| `backup hold <id> [--reason]` | yes: its storage goes on costing money; on a held backup it changes the reason |
 | `backup release <id>` | yes: retention may delete the backup from its next run |
+| `project update [project]` | yes |
+| `member set <account-id>` | yes: it replaces the permissions |
 | `member remove <account-id>` | yes: type the name |
 | `member leave` | yes |
 | `token revoke <id>` | yes: type the name |
@@ -155,12 +157,12 @@ Projects, members, accounts and tokens:
 | `token create --expire-at <2027-01-31 or RFC 3339> [--name] [--account-id]` | the key is in the answer and never again |
 
 `permission list` shows the names a permission can have. Leaving a project needs `project/manage`, as the API says.
-In the app, `n` makes a new item (on the members screen it invites), `e` edits the row, `l` leaves the project on the members screen, and `ctrl+d` removes a member or revokes a token; permissions and projects are picked from lists. A new token's key is shown once, and `c` copies it.
+In the app, `n` makes a new item (on the members screen it invites), `e` edits the row (an edit of a project or of permissions asks yes or no), `l` leaves the project on the members screen, and `ctrl+d` removes a member or revokes a token; permissions and projects are picked from lists. A new token's key is shown once, and `c` copies it.
 
 An action that asks needs `--yes`, or an answer at a terminal; without either it exits with `2`.
 `--readonly` (or `TRUSTATTIC_READONLY=1`; any value that is not clearly off, such as `0` or `false`, turns it on) stops every change before a request is sent. `connection check` still runs: it reads the credentials and changes nothing you configured.
 A write that times out says the result is unknown: look at the list before you try again.
-A held backup is not deleted by retention until it is released; it can still be deleted in the cloud account. In the app, `h` on a backup holds or releases it, and `f` lists the held ones.
+A held backup is not deleted by retention until it is released; it can still be deleted in the cloud account. In the app, `h` on a backup holds or releases it after a yes, and `f` lists the held ones.
 In the app, `c` on a backup asks for the bucket, warns about the cost and asks yes or no; `:copies` lists the copies of the backup named with `/backup_id=<id>`, and `:notifications` lists the project's problems, where Enter opens the screen of what a notification is about.
 `trustattic overview` and the line at the top of the app's Home say whether the project is protected: a connection works, a schedule is enabled and reaches its connections, and no backup failed in the last 24 hours. They also show the open notifications, which do not decide it.
 In the app, `Space` selects rows and an action then works on all of them: it asks you to type their number, runs four at a time, does not stop at an error, and ends with a list of what worked and what failed. `Esc` clears the selection.

@@ -367,16 +367,23 @@ func TestBackupHoldAndRelease(t *testing.T) {
 	hold := []string{"backup", "hold", id1, "--project", "acme"}
 	release := []string{"backup", "release", id1, "--project", "acme"}
 
-	t.Run("a hold sends the reason without asking and shows the backup", func(t *testing.T) {
+	t.Run("a hold asks first", func(t *testing.T) {
 		calls := writable(t, routes)
-		out, _, err := run(t, context.Background(), noTerminal(t), append(hold, "--reason", "audit", "-o", "json")...)
+		_, errOut, err := run(t, context.Background(), strings.NewReader("n\n"), hold...)
+		require.Equal(t, 2, cli.ExitCode(err))
+		require.Contains(t, errOut, "Retention keeps the backup")
+		require.Empty(t, changes(*calls))
+	})
+	t.Run("--yes hold sends the reason and shows the backup", func(t *testing.T) {
+		calls := writable(t, routes)
+		out, _, err := run(t, context.Background(), noTerminal(t), append(hold, "--yes", "--reason", "audit", "-o", "json")...)
 		require.NoError(t, err)
 		require.Equal(t, []sent{{"PUT", path, `{"reason":"audit"}`}}, changes(*calls))
 		require.Contains(t, out, `"held": true`)
 	})
-	t.Run("a hold needs no reason", func(t *testing.T) {
+	t.Run("--yes hold needs no reason", func(t *testing.T) {
 		calls := writable(t, routes)
-		_, _, err := run(t, context.Background(), noTerminal(t), hold...)
+		_, _, err := run(t, context.Background(), noTerminal(t), append(hold, "--yes")...)
 		require.NoError(t, err)
 		require.Equal(t, []sent{{"PUT", path, `{}`}}, changes(*calls))
 	})
@@ -405,7 +412,7 @@ func TestBackupHoldAndRelease(t *testing.T) {
 	})
 	t.Run("the API refusing shows its answer", func(t *testing.T) {
 		writable(t, map[string]answer{"PUT " + path: {409, `{"message":"the backup is deleted"}`}})
-		_, _, err := run(t, context.Background(), noTerminal(t), hold...)
+		_, _, err := run(t, context.Background(), noTerminal(t), append(hold, "--yes")...)
 		require.Equal(t, 1, cli.ExitCode(err))
 		require.Contains(t, err.Error(), "the backup is deleted")
 	})

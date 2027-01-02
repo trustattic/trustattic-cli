@@ -162,6 +162,9 @@ func NewBackupCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if err := confirm(cmd, action.Get("backup.hold"), yes, "Hold backup "+id.String()+"?", ""); err != nil {
+				return err
+			}
 			kept, err := action.HoldBackup(cmd.Context(), api, slug, id, reason)
 			if err != nil {
 				return err
@@ -170,6 +173,7 @@ func NewBackupCommand() *cobra.Command {
 		},
 	}
 	hold.Flags().StringVar(&reason, "reason", "", "why it is held, shown to everyone who can view the backup")
+	hold.Flags().BoolVar(&yes, "yes", false, "hold without asking")
 	backup.AddCommand(hold)
 
 	release := &cobra.Command{

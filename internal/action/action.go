@@ -69,7 +69,7 @@ var All = []Action{
 	{ID: "backup.restore", Operations: []string{"BackupRestorePut"}, Permission: ProjectManage, Confirm: ConfirmYes},
 	{ID: "backup.copy", Operations: []string{"BackupCopyPost"}, Permission: ProjectManage, Confirm: ConfirmYes,
 		Warning: "This writes backup data to a bucket of the customer and costs money."},
-	{ID: "backup.hold", Operations: []string{"BackupHoldPut"}, Permission: ProjectManage,
+	{ID: "backup.hold", Operations: []string{"BackupHoldPut"}, Permission: ProjectManage, Confirm: ConfirmYes,
 		Warning: "Retention keeps the backup until you release it, and its storage goes on costing money. It can still be deleted in the cloud account."},
 	{ID: "backup.release", Operations: []string{"BackupHoldDelete"}, Permission: ProjectManage, Confirm: ConfirmYes,
 		Warning: "Retention may delete the backup from its next run."},
@@ -81,9 +81,9 @@ var All = []Action{
 	{ID: "project.create", Operations: []string{"ProjectPost"},
 		ServiceWarning: "The service account you are signed in as becomes the only manager of the project."},
 	// No permission: it is per project, and the projects screen can edit a project that is not open. The API answers 403.
-	{ID: "project.update", Operations: []string{"ProjectPut"}},
+	{ID: "project.update", Operations: []string{"ProjectPut"}, Confirm: ConfirmYes},
 	{ID: "member.invite", Operations: []string{"ProjectInvitePost"}, Permission: ProjectManage},
-	{ID: "member.set", Operations: []string{"ProjectAccountPut"}, Permission: ProjectManage},
+	{ID: "member.set", Operations: []string{"ProjectAccountPut"}, Permission: ProjectManage, Confirm: ConfirmYes},
 	{ID: "member.remove", Operations: []string{"ProjectAccountPut"}, Permission: ProjectManage, Confirm: ConfirmType,
 		Warning: "The account loses access to the project."},
 	// The API lets only a manager change memberships, the own one too.

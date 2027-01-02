@@ -953,8 +953,8 @@ func (m *Model) pendingText() string {
 	if subject != "" {
 		subject = fmt.Sprintf(" %q", subject)
 	}
-	if len(p.answers) > 0 {
-		subject += " (" + strings.Join(p.answers, ", ") + ")"
+	if given := slices.DeleteFunc(slices.Clone(p.answers), func(s string) bool { return s == "" }); len(given) > 0 {
+		subject += " (" + strings.Join(given, ", ") + ")"
 	}
 	out := fmt.Sprintf("%s %s %s%s? %s", p.note, label, p.act.Noun, subject, p.act.Action.Warning)
 	if p.stage != stageAsk {
