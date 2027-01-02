@@ -75,6 +75,15 @@ func goTo(m *Model, screen string) {
 	press(m, tea.KeyEnter)
 }
 
+func TestHome_CountsTheResourcesAndAsksTheAPIForTheOtherTotals(t *testing.T) {
+	resources := strings.Join([]string{resourceNamed(resID, "orders-db"), resourceNamed(newResID, "fresh-db")}, ",")
+	m, platform := startAppWith(t, "shop", withRoute("/project/p/resource", `{"data":[`+resources+`],"meta":{"total":1}}`))
+
+	require.Contains(t, frame(m), "2 resources", "the total of the API can be the size of the page")
+	require.True(t, platform.has("/project/shop/backup", "per_page", "1"))
+	require.True(t, platform.has("/project/shop/restore", "per_page", "1"))
+}
+
 func TestNewApp_OpensOnHomeOrProjects(t *testing.T) {
 	m, _ := startApp(t, "shop")
 	require.Contains(t, title(m), "Home")
