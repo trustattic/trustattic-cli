@@ -288,9 +288,9 @@ func schedulesView(api client.ClientWithResponsesInterface) View {
 				if r["status"] != "ENABLED" {
 					return "-"
 				}
-				return fieldCell(r, Column{Key: "next_run"})
+				return when(r["next_run"])
 			}},
-			{Title: "LAST RUN", Key: "last_run"},
+			{Title: "LAST RUN", Key: "last_run", Cell: func(_ *Model, r Row) string { return when(r["last_run"]) }},
 			{Title: "ISSUES", NoSort: true, Wide: true, Cell: func(_ *Model, r Row) string { return scheduleIssues(r) }},
 		},
 		Actions: []RowAction{

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -95,6 +96,8 @@ func TestSchedules_IssuesAndPausedNextRun(t *testing.T) {
 	require.Contains(t, frame(m), "1 deleted connection", "the default schedule names a connection that is gone")
 	require.NotContains(t, frame(m), "DELETED CONNECTIONS")
 	require.Contains(t, frame(m), "2026-12-27", "the next run of an enabled schedule")
+	nextRun := time.Date(2026, 12, 27, 2, 0, 0, 0, time.UTC).Local().Format("2006-01-02 15:04:05 MST")
+	require.Contains(t, frame(m), nextRun, "the next run carries its local time zone")
 
 	paused := fmt.Sprintf(`{"id":%q,"name":"nightly","cron_expression":"0 2 * * *","status":"DISABLED","selector":{},"settings":{},"next_run":"2026-12-27T02:00:00Z"}`, schedID)
 	m, _ = startAppWith(t, "shop", withRoute("/project/p/schedule", list(paused)))
